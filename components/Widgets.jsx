@@ -1,0 +1,99 @@
+"use client";
+import Icon from "./Icon";
+import { fmtTime, nf0, nf2, pct, wmo } from "@/lib/format";
+
+function Delta({ v }) {
+  const t = pct(v);
+  if (!t) return <span className="delta flat">—</span>;
+  const up = v > 0;
+  return (
+    <span className={"delta " + (v === 0 ? "flat" : up ? "up" : "down")}>
+      <svg width="9" height="9" viewBox="0 0 10 10" aria-hidden="true">
+        {v === 0 ? <rect x="1" y="4" width="8" height="2" /> : up ? <path d="M5 1 9.5 9h-9z" /> : <path d="M5 9 .5 1h9z" />}
+      </svg>
+      <span className="sr">{up ? "yükseliş" : v < 0 ? "düşüş" : ""}</span>
+      {t}
+    </span>
+  );
+}
+
+function Tick({ label, value, change }) {
+  return (
+    <div className="tick">
+      <span className="tick-l">{label}</span>
+      <span className="tick-v">{value}</span>
+      <Delta v={change} />
+    </div>
+  );
+}
+
+/** Masthead altındaki kur şeridi (telex bandı). */
+export function Markets({ m, nowSec }) {
+  if (!m) return <div className="tape tape-empty">Piyasa verisi bekleniyor…</div>;
+  const stale = nowSec - m.updated > 20 * 60;
+  return (
+    <div className="tape" role="group" aria-label="Piyasa göstergeleri">
+      <Tick label="USD/TRY" value={m.usdTry != null ? "₺" + nf2.format(m.usdTry) : "—"} change={m.change?.usdTry} />
+      <Tick label="EUR/TRY" value={m.eurTry != null ? "₺" + nf2.format(m.eurTry) : "—"} change={m.change?.eurTry} />
+      <Tick label="BTC/USD" value={m.btcUsd != null ? "$" + nf0.format(m.btcUsd) : "—"} change={m.change?.btcUsd} />
+      <Tick label="BTC/TRY" value={m.btcTry != null ? "₺" + nf0.format(m.btcTry) : "—"} change={m.change?.btcTry} />
+      <span className={"tape-meta" + (stale ? " stale" : "")} title={m.fiatSource ? "Kur kaynağı: " + m.fiatSource : ""}>
+        {stale && <Icon name="warn" size={13} />}
+        {stale ? "güncel değil · son " : "güncel · "}
+        {fmtTime(m.updated)}
+      </span>
+    </div>
+  );
+}
+
+export function WeatherPanel({ w }) {
+  if (!w) return <section className="panel"><h2 className="panel-h">Hava durumu</h2><p className="muted">Veri bekleniyor…</p></section>;
+  const [main, ...rest] = w.cities;
+  const cur = wmo(main.code, main.isDay);
+  return (
+    <section className="panel" aria-label="Hava durumu">
+      <h2 className="panel-h">Hava durumu <span className="panel-time">{fmtTime(w.updated)}</span></h2>
+      <div className="wx-main">
+        <Icon name={cur.icon} size={44} strokeWidth={1.6} className="wx-ic" />
+        <div>
+          <div className="wx-city">{main.name}</div>
+          <div className="wx-temp">{Math.round(main.temp)}°</div>
+          <div className="wx-label">{cur.label}</div>
+        </div>
+      </div>
+      <dl className="wx-facts">
+        <div><dt><Icon name="drop" size={13} /> Nem</dt><dd>%{Math.round(main.humidity)}</dd></div>
+        <div><dt><Icon name="wind" size={13} /> Rüzgâr</dt><dd>{Math.round(main.wind)} km/s</dd></div>
+        <div><dt>Hissedilen</dt><dd>{Math.round(main.feels)}°</dd></div>
+      </dl>
+      <ul className="wx-days">
+        {main.daily.slice(0, 4).map((d, i) => {
+          const dw = wmo(d.code, true);
+          const wd = i === 0 ? "Bugün" : new Intl.DateTimeFormat("tr-TR", { weekday: "short", timeZone: "UTC" }).format(new Date(d.date + "T12:00:00Z"));
+          return (
+            <li key={d.date} title={dw.label}>
+              <span className="wx-d">{wd}</span>
+              <Icon name={dw.icon} size={18} />
+              <span className="wx-hl">{Math.round(d.max)}° <i>{Math.round(d.min)}°</i></span>
+              {d.pop != null && d.pop >= 30 && <span className="wx-pop">%{d.pop}</span>}
+            </li>
+          );
+        })}
+      </ul>
+      <ul className="wx-cities">
+        {rest.map((c) => {
+          const cw = wmo(c.code, c.isDay);
+          const today = c.daily[0];
+          return (
+            <li key={c.name}>
+              <span>{c.name}</span>
+              <Icon name={cw.icon} size={16} />
+              <span className="wx-t">{Math.round(c.temp)}°</span>
+              <span className="wx-hl2">{today ? `${Math.round(today.max)}° / ${Math.round(today.min)}°` : ""}</span>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}

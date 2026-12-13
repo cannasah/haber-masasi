@@ -1,0 +1,82 @@
+import { query, now } from "@/lib/db";
+import { json, wrap, dayRange } from "@/lib/api";
+import { fold, cluster } from "@/lib/text";
+import { CATEGORY_IDS, TOPIC_IDS } from "@/lib/config";
+
+export const dynamic = "force-dynamic";
+
+export const GET = wrap(async (req) => {
+  const sp = new URL(req.url).searchParams;
+  const cat = sp.get("cat") || "";
+  const topic = sp.get("topic") || "";
+  const q = fold((sp.get("q") || "").trim());
+  const date = sp.get("date") || "";
+  const posted = sp.get("posted") || "all";
+  const onlyAlerts = sp.get("alerts") === "1";
+  const group = sp.get("group") !== "0";
+  const offset = Math.max(0, parseInt(sp.get("offset") || "0", 10) || 0);
+  const limit = Math.min(100, Math.max(10, parseInt(sp.get("limit") || "50", 10) || 50));
+
+  // Tarih ve yayın durumu filtresi hem listeyi hem sayaçları etkiler
+  const base = [];
+  const params = [];
+  if (/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    const [s, e] = dayRange(date);
+    params.push(s, e);
+    base.push(`i.published >= $${params.length - 1} AND i.published < $${params.length}`);
+  }
+  const baseW = base.length ? "WHERE " + base.join(" AND ") : "";
+
+  const where = [...base];
+  if (posted === "yes") where.push("i.posted_at IS NOT NULL");
+  else if (posted === "no") where.push("i.posted_at IS NULL");
+  const lp = [...params];
+  if (CATEGORY_IDS.has(cat)) {
+    lp.push(cat);
+    where.push(`s.category = $${lp.length}`);
+  }
+  if (TOPIC_IDS.has(topic)) {
+    lp.push(topic);
+    where.push(`i.topic = $${lp.length}`);
+  }
+  const W = where.length ? "WHERE " + where.join(" AND ") : "";
+  const windowSize = q || onlyAlerts ? 8000 : 3000;
+
+  const [rowsR, countsR, alertsR] = await Promise.all([
+    query(
+      `SELECT i.id,i.title,i.link,i.summary,i.image,i.topic,i.published,i.fetched,i.posted_at,
+              s.name AS source, s.category
+       FROM items i JOIN sources s ON s.id=i.source_id ${W}
+       ORDER BY i.published DESC, i.id DESC LIMIT ${windowSize}`,
+      lp
+    ),
+    query(
+      `SELECT s.category, i.topic, COUNT(*)::int AS n, COUNT(i.posted_at)::int AS p
+       FROM items i JOIN sources s ON s.id=i.source_id ${baseW} GROUP BY 1,2`,
+      params
+    ),
+    query("SELECT keyword FROM alerts"),
+  ]);
+
+  const kws = alertsR.rows.map((r) => [r.keyword, fold(r.keyword)]);
+  const terms = q ? q.split(/\s+/) : [];
+  let rows = [];
+  for (const r of rowsR.rows) {
+    const text = fold(r.title + " " + r.summary);
+    if (terms.length && !terms.every((t) => text.includes(t))) continue;
+    r.alert = kws.filter(([, f]) => text.includes(f)).map(([k]) => k);
+    if (onlyAlerts && !r.alert.length) continue;
+    rows.push(r);
+  }
+  if (group) rows = cluster(rows);
+  else rows.forEach((r) => (r.others = []));
+
+  const total = rows.length;
+  const page = rows.slice(offset, offset + limit).map((r) => {
+    const members = [r, ...r.others];
+    const postedAt = members.reduce((m, x) => Math.max(m, x.posted_at || 0), 0) || null;
+    return { ...r, ids: members.map((x) => x.id), posted_at: postedAt };
+  });
+
+  return json({ now: now(), total, hasMore: offset + limit < total, items: page, counts: countsR.rows });
+});

@@ -1,0 +1,96 @@
+# Haber Masası
+
+Yerel, ulusal ve dünya haberlerini (RSS ve X hesaplarından) tek masada toplayan kişisel haber paneli.
+Next.js + Postgres. GitHub'a yükleyip Vercel'de yayınlamak için hazırlandı.
+
+**Özellikler:** Yerel / Ulusal / Dünya sekmeleri · 14 konu alt başlığı (siyaset, iş, spor, eğlence, sağlık, bilim, teknoloji, hava durumu…) ·
+tarihe göre gezinme · "yayınlandı" damgası (tik) ve Bekleyen/Yayında filtresi · benzer haberleri tek kartta gruplama ·
+fotoğraf büyütme · anahtar kelime uyarısı · USD/EUR/BTC göstergeleri · 6 şehir hava durumu · gece/gündüz modu · şifreli giriş.
+
+---
+
+## 1. Yayınlama (yaklaşık 15 dakika)
+
+### a) GitHub
+1. github.com'da yeni bir **private** depo aç (ör. `haber-masasi`).
+2. Bu klasörün içindekileri (klasörün kendisini değil, içindekileri) depoya yükle. En kolayı: depo sayfasında **Add file → Upload files**, dosyaları sürükle.
+   `node_modules` ve `.next` klasörleri zaten pakette yok.
+
+### b) Vercel
+1. vercel.com → **Add New → Project** → GitHub deposunu seç → **Import**. Ayarlara dokunma, **Deploy** de (ilk deneme veritabanı olmadığı için boş açılır, sorun değil).
+2. Projede **Storage** sekmesi → **Create Database** → **Neon (Postgres)** → ücretsiz planı seç → projeye bağla.
+   Bu işlem `DATABASE_URL` değişkenini kendiliğinden ekler. Tabloları panel ilk açılışta kendisi oluşturur.
+3. **Settings → Environment Variables** bölümüne şunları ekle:
+
+| Ad | Değer |
+|---|---|
+| `ADMIN_USER` | `admin` |
+| `ADMIN_PASS` | `1395` |
+| `CRON_SECRET` | uzun rastgele bir metin (ör. 30 karakter) |
+
+4. **Deployments → son dağıtımın yanındaki ⋯ → Redeploy**. Siteyi aç, `admin / 1395` ile gir.
+5. Sağ üstten **Kaynaklar → Hazır kaynaklar**'a gir, istediklerini işaretle, ekle. Haberler birkaç saniyede gelir.
+
+> Şifre kodun içinde değil, sadece Vercel'deki değişkende durur. 4 haneli şifre tahmin edilmesi kolaydır; sitede 15 dakikada 8 hatalı denemeden sonra giriş kilitlenir, ama ileride daha uzun bir şifre koymanı öneririm (`ADMIN_PASS` değiştirip yeniden dağıt).
+
+---
+
+## 2. Verinin 5 dakikada bir çekilmesi
+
+Vercel sunucusuz çalışır, arka planda sürekli açık bir program yoktur. Bu yüzden üç katman var:
+
+1. **Panel açıkken (otomatik):** Sayfa açıkken her dakika kontrol edilir, veri 5 dakikadan eskiyse hemen yenilenir. **Şimdi çek** düğmesi (sağ üstte ve yan sütunda) elle çeker.
+2. **Panel kapalıyken (önerilen, ücretsiz):** [cron-job.org](https://cron-job.org)'da hesap aç, yeni bir cron job oluştur:
+   - Adres: `https://SENIN-SITEN.vercel.app/api/cron?key=CRON_SECRET_DEGERIN`
+   - Aralık: her 5 dakika
+   Böylece yeni haberler, kurlar ve hava sen yokken de toplanır. Yerinde sadece 5 dakikadan eskiyse çeker, boşuna yüklenmez.
+3. **Vercel Cron:** `vercel.json`'da günde bir kez çalışacak şekilde ayarlı. Vercel'in ücretsiz (Hobby) planı günde birden sık cron'a izin vermez, sık yazarsan dağıtım hata verir. Ücretli (Pro) plandaysan `vercel.json` içindeki `0 5 * * *` yerine `*/5 * * * *` yazabilirsin, o zaman 2. adıma gerek kalmaz.
+
+## 3. Haber sınırı ve haftalık silme
+
+- `MAX_ITEMS` (varsayılan **8000**): bu sayıyı aşınca en eski haberler silinir. **Yayınlandı işaretli haberler silinmez.**
+- Haftalık silmeye geçmek istediğinde Vercel'de `RETENTION_DAYS=7` ekle: 7 günden eski, yayınlanmamış haberler silinir.
+
+## 4. X (Twitter) hesapları
+
+Kaynaklar penceresinde adres kutusuna `@saglikbakanligi` gibi yaz, kategori seç, ekle. Bakanlık gibi resmi hesaplar için iki yol var, ikisinden **birini** kurman gerekir:
+
+**A) Resmi X API (önerilen):** [developer.x.com](https://developer.x.com)'dan hesap aç, bir uygulama oluştur, **Bearer Token**'ı al, Vercel'e `X_BEARER_TOKEN` olarak ekle.
+X API kullandıkça ödeme modelinde çalışıyor. Güncel fiyatlar [docs.x.com/x-api/getting-started/pricing](https://docs.x.com/x-api/getting-started/pricing) sayfasında. Benim baktığımda gönderi okuma okunan gönderi başına yaklaşık 0,005 $, hesap arama 0,01 $ idi (fiyat değişebilir, kendin kontrol et).
+Panel her hesap için kullanıcı kimliğini bir kez alır, sonra sadece **yeni** gönderileri ister (`since_id`), yani aynı gönderiye iki kez ödenmez. Yanıtlar, retweetler ve alıntılar hariç tutulur. 20 hesabın günde toplam 200 gönderi atması yaklaşık 1 $/gün eder; harcama sınırını X geliştirici panelinden koy.
+
+**B) Kendi RSS köprün:** [RSSHub](https://docs.rsshub.app) gibi bir aracı kendi sunucunda çalıştırıp `X_RSS_TEMPLATE` değişkenine adresini yaz (`{user}` hesap adının yerine gelir). Ücretsiz sayılır ama X'in giriş bilgisini ister, sık bozulur ve X kullanım şartlarına uyumu sende kalır.
+
+Sitelerinden scraping yapan hazır bir çözümü bilerek koymadım: X bunu şartlarında yasaklıyor ve sık bozuluyor.
+Ek ipucu: bakanlıkların kendi sitelerinde "haberler/duyurular" için RSS varsa onu normal kaynak olarak eklemek ücretsiz ve daha sağlamdır.
+
+Hiçbiri kurulu değilken eklenen X hesabı, Kaynaklar listesinde sebebini yazan bir hata gösterir.
+
+## 5. Telegram uyarısı (isteğe bağlı)
+
+Anahtar kelime uyarılarını sayfa kapalıyken de telefonuna almak için: Telegram'da `@BotFather` ile `/newbot` yap, token'ı al; botuna bir mesaj yazıp
+`https://api.telegram.org/bot<TOKEN>/getUpdates` adresindeki `chat.id` değerini bul. `TELEGRAM_TOKEN` ve `TELEGRAM_CHAT_ID` olarak Vercel'e ekle.
+
+## 6. Kendi bilgisayarında çalıştırma
+
+```
+npm install
+cp .env.example .env.local     # içini doldur (ücretsiz bir Neon veritabanı adresi yeterli)
+npm run dev
+```
+`http://localhost:3000` adresinde açılır.
+
+## 7. Nasıl çalışıyor / dosyalar
+
+- `lib/refresh.js` tüm kaynakları, kuru ve havayı çeker (aynı anda tek çalıştırıcı, 60 sn bütçe). `lib/feeds.js` RSS/Atom/RDF okur (Türkçe `windows-1254` kodlamayı da), fotoğrafı olmayan haberlerin sayfasından `og:image` alır, X'i çeker.
+- `lib/markets.js`: Kur ve bitcoin için CoinGecko (anlık, USD/TRY ve EUR/TRY BTC çaprazından hesaplanır), `open.er-api.com` günlük referansla sağlama ve yedek. Hava: Open-Meteo. Hiçbiri anahtar istemez. Şehirleri `lib/config.js` içindeki `CITIES` listesinden değiştirebilirsin.
+- `lib/text.js`: konu sınıflandırma (kaynağın kendi etiketi → başlık/özet kelimeleri), benzer haber gruplama, Türkçe karakterden bağımsız arama.
+- Kaynağın konusunu sabitlersen (ör. spor feedi → Spor) o kaynağın tüm haberleri o konuya girer. «Otomatik»te başlığa bakılır; yanlış çıkarsa kaynağın konusunu elle seç.
+
+## Sorun giderme
+
+- **Haberler yüklenemedi / DATABASE_URL hatası:** Storage'dan Neon'u projeye bağladığından ve sonra Redeploy yaptığından emin ol.
+- **Kaynaklarda "HTTP 403/429":** O site Vercel sunucusunu engelliyor olabilir, başka bir adres dene. Türkiye dışından engelleyen siteler için `vercel.json`'daki bölgeyi (`fra1`) değiştirebilirsin.
+- **Fotoğraf görünmüyor:** Bazı siteler görseli dışarıdan göstermeyi engeller. Büyütme penceresindeki "Orijinal" düğmesi yeni sekmede açar.
+- **Kur "güncel değil" yazıyor:** Son 20 dakikada çekilememiş demektir, cron-job.org'u kontrol et ya da «Şimdi çek»'e bas.
+- Haber başlığı ve görselleri kaynağına aittir. Yayınlarken kendi cümlenle yaz ve fotoğraf telifini ayrıca düşün.
