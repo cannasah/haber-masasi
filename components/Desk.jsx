@@ -4,13 +4,15 @@ import Icon, { StampMark } from "./Icon";
 import { Markets, WeatherPanel } from "./Widgets";
 import { Card } from "./Feed";
 import Lightbox from "./Lightbox";
-import { SourcesDialog, AlertsDialog } from "./Dialogs";
-import { CATEGORIES, TOPICS } from "@/lib/constants";
+import { SourcesDialog, AlertsDialog, SourcePicker } from "./Dialogs";
+import { CATEGORIES, COUNTRIES, TOPICS } from "@/lib/constants";
 import { ago, fmtTime, longDate, shiftDate, todayStr } from "@/lib/format";
 
 const PAGE = 50;
 const TOPIC_NAME = Object.fromEntries(TOPICS.map((t) => [t.id, t.label]));
 const CAT_NAME = Object.fromEntries(CATEGORIES.map((c) => [c.id, c.label]));
+const COUNTRY_NAME = Object.fromEntries(COUNTRIES.map((c) => [c.id, c.label]));
+const NO_PREFS = { sources: [], favSources: [], favTopics: [], favCity: "" };
 
 async function api(url, opt) {
   const r = await fetch(url, opt);
@@ -43,6 +45,7 @@ function Clock() {
 
 export default function Desk() {
   const [cat, setCat] = useState("");
+  const [country, setCountry] = useState("");
   const [topic, setTopic] = useState("");
   const [date, setDate] = useState(todayStr);
   const [posted, setPosted] = useState("all");
@@ -50,6 +53,7 @@ export default function Desk() {
   const [qd, setQd] = useState("");
   const [group, setGroup] = useState(true);
   const [onlyAl, setOnlyAl] = useState(false);
+  const [prefs, setPrefs] = useState(null);
 
   const [res, setRes] = useState({ items: [], total: 0, hasMore: false, counts: [] });
   const [loading, setLoading] = useState(true);
@@ -71,12 +75,29 @@ export default function Desk() {
   const resRef = useRef(res);
   resRef.current = res;
   const toastTimer = useRef(null);
+  const P = prefs || NO_PREFS;
+  const srcKey = P.sources.join(",");
 
   const say = useCallback((msg) => {
     setToast(msg);
     clearTimeout(toastTimer.current);
     toastTimer.current = setTimeout(() => setToast(""), 4000);
   }, []);
+
+  // ---- tercihler (seçili kaynaklar, favoriler): veritabanında saklanır ----
+  useEffect(() => {
+    api("/api/prefs").then((r) => setPrefs(r.ok ? { ...NO_PREFS, ...r.d } : NO_PREFS));
+  }, []);
+  const savePrefs = useCallback(
+    (patch) => {
+      setPrefs((p) => ({ ...(p || NO_PREFS), ...patch }));
+      api("/api/prefs", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patch) }).then((r) => {
+        if (!r.ok) say("Tercih kaydedilemedi");
+      });
+    },
+    [say]
+  );
+  const toggleIn = (list, v) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
   // ---- tema ve ekran genişliği ----
   useEffect(() => {
@@ -96,7 +117,6 @@ export default function Desk() {
     setTheme(next);
   };
 
-  // ---- arama gecikmesi ----
   useEffect(() => {
     const id = setTimeout(() => setQd(q), 280);
     return () => clearTimeout(id);
@@ -105,11 +125,12 @@ export default function Desk() {
   // ---- haberleri yükle ----
   const load = useCallback(
     async ({ append = false, quiet = false, soft = false } = {}) => {
+      if (!prefs) return;
       const id = ++reqId.current;
       if (!quiet && !append) setLoading(true);
       const offset = append ? resRef.current.items.length : 0;
       const p = new URLSearchParams({
-        cat, topic, q: qd, date, posted, alerts: onlyAl ? "1" : "0", group: group ? "1" : "0",
+        cat, country, topic, q: qd, date, posted, src: srcKey, alerts: onlyAl ? "1" : "0", group: group ? "1" : "0",
         offset: String(offset), limit: String(PAGE),
       });
       const r = await api("/api/items?" + p);
@@ -130,7 +151,7 @@ export default function Desk() {
         setStale(false);
       }
     },
-    [cat, topic, qd, date, posted, onlyAl, group]
+    [prefs, cat, country, topic, qd, date, posted, srcKey, onlyAl, group]
   );
   useEffect(() => {
     load();
@@ -142,7 +163,7 @@ export default function Desk() {
     setNowSec(Math.floor(Date.now() / 1000));
   }, []);
 
-  // ---- 5 dakikalık veri akışı: sayfa açıkken dakikada bir kontrol eder ----
+  // ---- veri akışı: sayfa açıkken dakikada bir kontrol, 5 dakikadan eskiyse yeniler ----
   const loadRef = useRef(load);
   loadRef.current = load;
   const pollAlerts = useCallback(async () => {
@@ -184,8 +205,7 @@ export default function Desk() {
     const r = await post("/api/refresh");
     setRefreshing(false);
     if (r.ok && r.d.skipped) say("Başka bir çekme sürüyor, birazdan güncellenir");
-    else if (r.ok)
-      say(`${r.d.sources} kaynak tarandı · ${r.d.inserted} yeni haber${r.d.failed ? ` · ${r.d.failed} kaynakta hata` : ""}`);
+    else if (r.ok) say(`${r.d.sources} kaynak tarandı · ${r.d.inserted} yeni haber${r.d.failed ? ` · ${r.d.failed} kaynakta hata` : ""}`);
     else say(r.d.error || "Çekme başarısız");
     await loadWidgets();
     await load({ quiet: true });
@@ -213,22 +233,35 @@ export default function Desk() {
     setTimeout(() => load({ quiet: true, soft: true }), 900);
   };
 
-  // ---- sayaçlar ----
+  // ---- sayaçlar (satırlar: kategori × ülke × konu) ----
   const metric = (c) => (posted === "yes" ? c.p : posted === "no" ? c.n - c.p : c.n);
   const counts = res.counts || [];
   const byCat = {};
-  let all = 0;
-  let allPosted = 0;
-  let allN = 0;
+  let all = 0, allPosted = 0, allN = 0;
   for (const c of counts) {
     byCat[c.category] = (byCat[c.category] || 0) + metric(c);
     all += metric(c);
     allPosted += c.p;
     allN += c.n;
   }
+  const inCat = counts.filter((c) => !cat || c.category === cat);
+  const byCountry = {};
+  for (const c of inCat) byCountry[c.country] = (byCountry[c.country] || 0) + metric(c);
+  const countryList = Object.keys(byCountry).sort((a, b) => (a === "TR" ? -1 : b === "TR" ? 1 : byCountry[b] - byCountry[a]));
   const byTopic = {};
-  for (const c of counts) if (!cat || c.category === cat) byTopic[c.topic] = (byTopic[c.topic] || 0) + metric(c);
+  for (const c of inCat) if (!country || c.country === country) byTopic[c.topic] = (byTopic[c.topic] || 0) + metric(c);
+  const topicTotal = Object.values(byTopic).reduce((a, b) => a + b, 0);
 
+  useEffect(() => {
+    if (country && !countryList.includes(country) && counts.length) setCountry("");
+  }, [country, countryList.join(","), counts.length]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const topicOrder = useMemo(() => {
+    const fav = TOPICS.filter((t) => P.favTopics.includes(t.id));
+    return [...fav, ...TOPICS.filter((t) => !P.favTopics.includes(t.id))];
+  }, [P.favTopics]);
+
+  const favSet = useMemo(() => new Set(P.favSources), [P.favSources]);
   const imgItems = useMemo(() => res.items.filter((i) => i.image), [res.items]);
   const today = todayStr();
   const lastRefresh = widgets?.last;
@@ -236,9 +269,11 @@ export default function Desk() {
   const emptyHint =
     widgets && widgets.sources?.total === 0
       ? "Henüz hiç kaynak yok. Üstten «Kaynaklar» → «Hazır kaynaklar» ile başla."
-      : date && date !== today
-        ? "Bu güne ait haber yok. Başka bir gün seç ya da «Tüm günler»e bak."
-        : "Bu filtrelerle haber bulunamadı.";
+      : P.sources.length
+        ? "Seçili kaynaklardan bu filtrelerle haber bulunamadı. «Kaynaklar» düğmesinden seçimi değiştirebilirsin."
+        : date && date !== today
+          ? "Bu güne ait haber yok. Başka bir gün seç ya da «Tüm günler»e bak."
+          : "Bu filtrelerle haber bulunamadı.";
 
   return (
     <div className="desk">
@@ -247,10 +282,7 @@ export default function Desk() {
           <div className="mast-row">
             <div className="brand">
               <span className="brand-mark"><StampMark size={30} /></span>
-              <div>
-                <h1>Haber Masası</h1>
-                <p>Çorlu · Trakya</p>
-              </div>
+              <h1>Haber Masası</h1>
             </div>
             <Clock />
             <div className="mast-acts">
@@ -258,7 +290,7 @@ export default function Desk() {
                 <Icon name="refresh" className={refreshing ? "spin" : ""} />
               </button>
               <button className="ibtn" onClick={() => setDlg("alerts")} aria-label="Anahtar kelime uyarıları" title="Uyarılar"><Icon name="bell" /></button>
-              <button className="ibtn" onClick={() => setDlg("sources")} aria-label="Kaynaklar" title="Kaynaklar"><Icon name="rss" /></button>
+              <button className="ibtn" onClick={() => setDlg("sources")} aria-label="Kaynakları yönet" title="Kaynakları yönet"><Icon name="rss" /></button>
               <button className="ibtn" onClick={toggleTheme} aria-label={theme === "dark" ? "Gündüz moduna geç" : "Gece moduna geç"} title={theme === "dark" ? "Gündüz modu" : "Gece modu"}>
                 <Icon name={theme === "dark" ? "sun" : "moon"} />
               </button>
@@ -271,8 +303,7 @@ export default function Desk() {
         <div className="controls">
           <div className="tabs" role="tablist" aria-label="Haber kategorisi">
             {[{ id: "", label: "Tümü" }, ...CATEGORIES].map((c) => (
-              <button key={c.id} role="tab" aria-selected={cat === c.id} className={"tab" + (cat === c.id ? " on" : "")}
-                onClick={() => { setCat(c.id); }}>
+              <button key={c.id} role="tab" aria-selected={cat === c.id} className={"tab" + (cat === c.id ? " on" : "")} onClick={() => setCat(c.id)}>
                 {c.label} <b>{c.id ? byCat[c.id] || 0 : all}</b>
               </button>
             ))}
@@ -294,6 +325,17 @@ export default function Desk() {
             ))}
           </div>
 
+          <div className="srcbtn">
+            <button className={"btn" + (P.sources.length ? " on" : "")} onClick={() => setDlg("picker")}>
+              <Icon name="list" size={16} /> {P.sources.length ? `${P.sources.length} kaynak seçili` : "Tüm kaynaklar"}
+            </button>
+            {P.sources.length > 0 && (
+              <button className="btn icon" onClick={() => savePrefs({ sources: [] })} aria-label="Kaynak seçimini temizle" title="Seçimi temizle">
+                <Icon name="x" size={16} />
+              </button>
+            )}
+          </div>
+
           <label className="search">
             <Icon name="search" size={16} />
             <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Haberlerde ara (tüm günler)" aria-label="Haberlerde ara" />
@@ -304,19 +346,47 @@ export default function Desk() {
           </label>
         </div>
 
+        {countryList.length > 1 && (
+          <div className="chips" role="group" aria-label="Kaynağın ülkesi">
+            <span className="chips-l">Ülke</span>
+            {[null, ...countryList].map((id) => {
+              const on = id ? country === id : !country;
+              const n = id ? byCountry[id] : Object.values(byCountry).reduce((a, b) => a + b, 0);
+              return (
+                <button key={id || "all"} className={"chip" + (on ? " on" : "")} aria-pressed={on} onClick={() => setCountry(id || "")}>
+                  {id ? COUNTRY_NAME[id] || id : "Tüm ülkeler"} <b>{n}</b>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
         <div className="chips" role="group" aria-label="Konu">
-          {[{ id: "", label: "Tüm konular" }, ...TOPICS].map((t) => {
-            const n = t.id ? byTopic[t.id] || 0 : Object.values(byTopic).reduce((a, b) => a + b, 0);
+          <span className="chips-l">Konu</span>
+          {[{ id: "", label: "Tüm konular" }, ...topicOrder].map((t) => {
+            const n = t.id ? byTopic[t.id] || 0 : topicTotal;
             const on = !onlyAl && topic === t.id;
+            const isFav = P.favTopics.includes(t.id);
             return (
-              <button key={t.id} className={"chip" + (on ? " on" : "") + (n === 0 && t.id ? " zero" : "")} aria-pressed={on}
-                onClick={() => { setTopic(t.id); setOnlyAl(false); }}>
-                {t.label} <b>{n}</b>
-              </button>
+              <span key={t.id} className="chip-wrap">
+                <button className={"chip" + (on ? " on" : "") + (n === 0 && t.id ? " zero" : "")} aria-pressed={on}
+                  onClick={() => { setTopic(t.id); setOnlyAl(false); }}>
+                  {isFav && <Icon name="star" size={13} fill="currentColor" className="chip-fav" />}
+                  {t.label} <b>{n}</b>
+                </button>
+                {on && t.id && (
+                  <button className={"chip-star" + (isFav ? " on" : "")} aria-pressed={isFav}
+                    aria-label={t.label + (isFav ? " konusunu favoriden çıkar" : " konusunu favorile")}
+                    title={isFav ? "Favoriden çıkar" : "Favorile (listede öne çıkar)"}
+                    onClick={() => savePrefs({ favTopics: toggleIn(P.favTopics, t.id) })}>
+                    <Icon name="star" size={15} fill={isFav ? "currentColor" : "none"} />
+                  </button>
+                )}
+              </span>
             );
           })}
           <button className={"chip alert" + (onlyAl ? " on" : "")} aria-pressed={onlyAl} onClick={() => setOnlyAl(!onlyAl)}>
-            <Icon name="bell" size={13} /> Uyarılı
+            <Icon name="bell" size={14} /> Uyarılı
           </button>
         </div>
       </div>
@@ -349,13 +419,18 @@ export default function Desk() {
             <div className="state"><p>{emptyHint}</p></div>
           ) : (
             <>
-              {res.items.map((it) => (
-                <Card key={it.id} it={it} topicName={TOPIC_NAME[it.topic] || it.topic} catName={CAT_NAME[it.category]}
-                  isNew={it.fetched > baseline.current} showDay={!date}
-                  justId={justId}
-                  onToggle={() => togglePosted(it)}
-                  onImage={() => setLb(imgItems.findIndex((x) => x.id === it.id))} />
-              ))}
+              {res.items.map((it) => {
+                const favNames = [it, ...it.others].filter((x) => favSet.has(x.source_id)).map((x) => x.source);
+                return (
+                  <Card key={it.id} it={it} topicName={TOPIC_NAME[it.topic] || it.topic} catName={CAT_NAME[it.category]}
+                    countryName={it.country && it.country !== "TR" ? COUNTRY_NAME[it.country] || it.country : ""}
+                    isNew={it.fetched > baseline.current} showDay={!date} justId={justId}
+                    fav={favNames.length > 0} favNames={[...new Set(favNames)]}
+                    onFav={() => savePrefs({ favSources: toggleIn(P.favSources, it.source_id) })}
+                    onToggle={() => togglePosted(it)}
+                    onImage={() => setLb(imgItems.findIndex((x) => x.id === it.id))} />
+                );
+              })}
               {res.hasMore && (
                 <button className="btn more" onClick={() => load({ append: true })}>
                   Daha fazla göster ({res.total - res.items.length} haber daha)
@@ -367,8 +442,8 @@ export default function Desk() {
 
         <aside className="side">
           <details className="fold" open={wide}>
-            <summary>Hava durumu ve durum</summary>
-            <WeatherPanel w={widgets?.weather} />
+            <summary>Hava durumu ve veri durumu</summary>
+            <WeatherPanel w={widgets?.weather} favCity={P.favCity} onFavCity={(c) => savePrefs({ favCity: c })} />
             <section className="panel" aria-label="Veri durumu">
               <h2 className="panel-h">Veri durumu</h2>
               <p className="status-l">
@@ -391,6 +466,7 @@ export default function Desk() {
 
       {lb >= 0 && imgItems.length > 0 && <Lightbox items={imgItems} index={Math.min(lb, imgItems.length - 1)} onIndex={setLb} onClose={() => setLb(-1)} />}
       <SourcesDialog open={dlg === "sources"} onClose={() => setDlg("")} onAdded={afterSourceAdd} />
+      <SourcePicker open={dlg === "picker"} onClose={() => setDlg("")} prefs={P} savePrefs={savePrefs} />
       <AlertsDialog open={dlg === "alerts"} onClose={() => setDlg("")} onChanged={() => load({ quiet: true })} />
       <div className="toast" role="status" aria-live="polite">{toast}</div>
     </div>

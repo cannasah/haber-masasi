@@ -1,11 +1,12 @@
 # Haber Masası
 
-Yerel, ulusal ve dünya haberlerini (RSS ve X hesaplarından) tek masada toplayan kişisel haber paneli.
+Yerel ve ulusal haberleri (RSS ve X hesaplarından) tek masada toplayan kişisel haber paneli.
 Next.js + Postgres. GitHub'a yükleyip Vercel'de yayınlamak için hazırlandı.
 
-**Özellikler:** Yerel / Ulusal / Dünya sekmeleri · 14 konu alt başlığı (siyaset, iş, spor, eğlence, sağlık, bilim, teknoloji, hava durumu…) ·
+**Özellikler:** Yerel / Ulusal sekmeleri (Ulusal'da kaynağın ülkesine göre ülke sekmeleri) · 14 konu alt başlığı (siyaset, iş, spor, eğlence, sağlık, bilim, teknoloji, hava durumu…) ·
+**kaynak seçimi** (sadece seçtiğin kaynakların haberleri) · **favori kaynak** (haberleri listede ★ ile işaretli), favori konu ve favori şehir ·
 tarihe göre gezinme · "yayınlandı" damgası (tik) ve Bekleyen/Yayında filtresi · benzer haberleri tek kartta gruplama ·
-fotoğraf büyütme · anahtar kelime uyarısı · USD/EUR/BTC göstergeleri · 6 şehir hava durumu · gece/gündüz modu · şifreli giriş.
+fotoğraf büyütme · anahtar kelime uyarısı · USD/EUR/BTC göstergeleri · hava durumu · gece/gündüz modu · şifreli giriş.
 
 ---
 
@@ -46,6 +47,10 @@ Vercel sunucusuz çalışır, arka planda sürekli açık bir program yoktur. Bu
    Böylece yeni haberler, kurlar ve hava sen yokken de toplanır. Yerinde sadece 5 dakikadan eskiyse çeker, boşuna yüklenmez.
 3. **Vercel Cron:** `vercel.json`'da günde bir kez çalışacak şekilde ayarlı. Vercel'in ücretsiz (Hobby) planı günde birden sık cron'a izin vermez, sık yazarsan dağıtım hata verir. Ücretli (Pro) plandaysan `vercel.json` içindeki `0 5 * * *` yerine `*/5 * * * *` yazabilirsin, o zaman 2. adıma gerek kalmaz.
 
+### Güncelleme (kod değişince)
+Dosyaları GitHub'daki depoya aynı adlarla yükleyip değiştir (**Add file → Upload files**), Vercel kendiliğinden yeniden yayınlar. Veritabanı kendini günceller:
+eski sürümdeki «Dünya» kaynakları Ulusal'a taşınır ve ülkeleri atanır, kaynaklarının hiçbiri silinmez.
+
 ## 3. Haber sınırı ve haftalık silme
 
 - `MAX_ITEMS` (varsayılan **8000**): bu sayıyı aşınca en eski haberler silinir. **Yayınlandı işaretli haberler silinmez.**
@@ -80,10 +85,18 @@ npm run dev
 ```
 `http://localhost:3000` adresinde açılır.
 
+## 6.1 Kaynaklar, ülkeler ve favoriler
+
+- Her kaynağın bir **kategorisi** (Yerel/Ulusal), **ülkesi** ve istersen sabit bir **konusu** vardır. Ulusal sekmesinde birden çok ülkeden kaynak varsa «Ülke» sekmeleri kendiliğinden görünür.
+- Üstteki **Kaynaklar** düğmesi hangi kaynakların haberlerinin görüneceğini seçtirir. Hiçbiri seçili değilse hepsi görünür. Seçimin kaydedilir, telefonda da aynı gelir.
+- Kaynak adının yanındaki ★ ile (haber kartında ya da seçici pencerede) kaynağı favorilersin. Favori kaynağın haberlerinde yıldız dolu görünür.
+- Bir konu düğmesini seçince yanında ★ çıkar, favori konular konu sırasının başına geçer. Hava durumunda şehrin yanındaki ★ ana şehri belirler.
+- Kendi şehrinin haberi için Kaynaklar'dan şu biçimde bir Google Haberler adresi ekleyebilirsin (ŞEHİR yerine adı yaz, Türkçe harfleri adres kodlamasına çevirmek gerekir): `https://news.google.com/rss/search?q=ŞEHİR&hl=tr&gl=TR&ceid=TR:tr`
+
 ## 7. Nasıl çalışıyor / dosyalar
 
 - `lib/refresh.js` tüm kaynakları, kuru ve havayı çeker (aynı anda tek çalıştırıcı, 60 sn bütçe). `lib/feeds.js` RSS/Atom/RDF okur (Türkçe `windows-1254` kodlamayı da), fotoğrafı olmayan haberlerin sayfasından `og:image` alır, X'i çeker.
-- `lib/markets.js`: Kur ve bitcoin için CoinGecko (anlık, USD/TRY ve EUR/TRY BTC çaprazından hesaplanır), `open.er-api.com` günlük referansla sağlama ve yedek. Hava: Open-Meteo. Hiçbiri anahtar istemez. Şehirleri `lib/config.js` içindeki `CITIES` listesinden değiştirebilirsin.
+- `lib/markets.js`: Kur ve bitcoin için CoinGecko (anlık, USD/TRY ve EUR/TRY BTC çaprazından hesaplanır), `open.er-api.com` günlük referansla sağlama ve yedek. Hava: Open-Meteo. Hiçbiri anahtar istemez. Şehir listesini `lib/config.js` içindeki `CITIES`'ten değiştirebilirsin.
 - `lib/text.js`: konu sınıflandırma (kaynağın kendi etiketi → başlık/özet kelimeleri), benzer haber gruplama, Türkçe karakterden bağımsız arama.
 - Kaynağın konusunu sabitlersen (ör. spor feedi → Spor) o kaynağın tüm haberleri o konuya girer. «Otomatik»te başlığa bakılır; yanlış çıkarsa kaynağın konusunu elle seç.
 

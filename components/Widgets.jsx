@@ -46,9 +46,10 @@ export function Markets({ m, nowSec }) {
   );
 }
 
-export function WeatherPanel({ w }) {
+export function WeatherPanel({ w, favCity, onFavCity }) {
   if (!w) return <section className="panel"><h2 className="panel-h">Hava durumu</h2><p className="muted">Veri bekleniyor…</p></section>;
-  const [main, ...rest] = w.cities;
+  const main = w.cities.find((c) => c.name === favCity) || w.cities[0];
+  const rest = w.cities.filter((c) => c !== main);
   const cur = wmo(main.code, main.isDay);
   return (
     <section className="panel" aria-label="Hava durumu">
@@ -56,7 +57,13 @@ export function WeatherPanel({ w }) {
       <div className="wx-main">
         <Icon name={cur.icon} size={44} strokeWidth={1.6} className="wx-ic" />
         <div>
-          <div className="wx-city">{main.name}</div>
+          <div className="wx-city">
+            {main.name}
+            <button className={"fav-btn" + (favCity === main.name ? " on" : "")} aria-pressed={favCity === main.name}
+              aria-label={main.name + " şehrini favori yap"} title="Favori şehir" onClick={() => onFavCity(favCity === main.name ? "" : main.name)}>
+              <Icon name="star" size={15} fill={favCity === main.name ? "currentColor" : "none"} />
+            </button>
+          </div>
           <div className="wx-temp">{Math.round(main.temp)}°</div>
           <div className="wx-label">{cur.label}</div>
         </div>
@@ -86,7 +93,12 @@ export function WeatherPanel({ w }) {
           const today = c.daily[0];
           return (
             <li key={c.name}>
-              <span>{c.name}</span>
+              <span className="wx-n">
+                <button className="fav-btn" aria-pressed="false" aria-label={c.name + " şehrini favori yap"} title="Favori şehir yap" onClick={() => onFavCity(c.name)}>
+                  <Icon name="star" size={14} />
+                </button>
+                {c.name}
+              </span>
               <Icon name={cw.icon} size={16} />
               <span className="wx-t">{Math.round(c.temp)}°</span>
               <span className="wx-hl2">{today ? `${Math.round(today.max)}° / ${Math.round(today.min)}°` : ""}</span>

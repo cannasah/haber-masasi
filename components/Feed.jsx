@@ -43,7 +43,7 @@ export function Stamp({ on, at, just, onToggle }) {
   );
 }
 
-export function Card({ it, topicName, catName, isNew, showDay, onToggle, onImage, justId }) {
+export function Card({ it, topicName, catName, countryName, isNew, showDay, onToggle, onImage, justId, fav, favNames, onFav }) {
   const [open, setOpen] = useState(false);
   const img = safe(it.image);
   const posted = Boolean(it.posted_at);
@@ -58,8 +58,18 @@ export function Card({ it, topicName, catName, isNew, showDay, onToggle, onImage
       <div className="c-body">
         <div className="c-meta">
           <span className={"tag cat-" + it.category}>{catName}</span>
+          {countryName ? <span className="tag country">{countryName}</span> : null}
           <span className="tag">{topicName}</span>
           <span className="c-src">{it.source}</span>
+          <button
+            className={"fav-btn" + (fav ? " on" : "")}
+            aria-pressed={fav}
+            aria-label={fav ? `${it.source} favori kaynaklardan çıkar` : `${it.source} kaynağını favorile`}
+            title={fav ? "Favori kaynak: " + favNames.join(", ") : "Kaynağı favorile"}
+            onClick={onFav}
+          >
+            <Icon name="star" size={16} fill={fav ? "currentColor" : "none"} />
+          </button>
           <span className="c-ago">{ago(it.published)}</span>
           {isNew && <span className="tag new">yeni</span>}
           {it.alert?.length ? <span className="tag alert"><Icon name="bell" size={12} /> {it.alert.join(", ")}</span> : null}

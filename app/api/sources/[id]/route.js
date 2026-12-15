@@ -1,6 +1,6 @@
-import { query } from "@/lib/db";
+import { query, kvGet, kvSet } from "@/lib/db";
 import { json, wrap } from "@/lib/api";
-import { CATEGORY_IDS, TOPIC_IDS } from "@/lib/config";
+import { CATEGORY_IDS, TOPIC_IDS, COUNTRY_IDS } from "@/lib/config";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +13,11 @@ export const PATCH = wrap(async (req, { params }) => {
     if (!CATEGORY_IDS.has(b.category)) return json({ error: "Geçersiz kategori" }, 400);
     vals.push(b.category);
     sets.push(`category=$${vals.length}`);
+  }
+  if (b.country !== undefined) {
+    if (!COUNTRY_IDS.has(b.country)) return json({ error: "Geçersiz ülke" }, 400);
+    vals.push(b.country);
+    sets.push(`country=$${vals.length}`);
   }
   if (b.topic !== undefined) {
     if (b.topic && !TOPIC_IDS.has(b.topic)) return json({ error: "Geçersiz konu" }, 400);
@@ -34,5 +39,10 @@ export const PATCH = wrap(async (req, { params }) => {
 export const DELETE = wrap(async (_req, { params }) => {
   const { id } = await params;
   await query("DELETE FROM sources WHERE id=$1", [Number(id)]);
+  const p = await kvGet("prefs");
+  if (p?.value) {
+    const n = Number(id);
+    await kvSet("prefs", { ...p.value, sources: (p.value.sources || []).filter((x) => x !== n), favSources: (p.value.favSources || []).filter((x) => x !== n) });
+  }
   return json({ ok: true });
 });

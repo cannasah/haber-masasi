@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Icon from "./Icon";
-import { CATEGORIES, TOPICS } from "@/lib/constants";
+import { CATEGORIES, COUNTRIES, TOPICS } from "@/lib/constants";
 import { ago } from "@/lib/format";
 
 const call = async (url, opt) => {
@@ -96,7 +96,7 @@ function SourcesBody({ onAdded }) {
   const [view, setView] = useState("list");
   const [rows, setRows] = useState([]);
   const [err, setErr] = useState("");
-  const [form, setForm] = useState({ name: "", url: "", category: "ulusal", topic: "" });
+  const [form, setForm] = useState({ name: "", url: "", category: "ulusal", country: "TR", topic: "" });
   const load = useCallback(async () => {
     const r = await call("/api/sources");
     if (Array.isArray(r.d)) setRows(r.d);
@@ -138,12 +138,18 @@ function SourcesBody({ onAdded }) {
         </label>
         <label>
           <span>Ad (isteğe bağlı)</span>
-          <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Çorlu Haber" />
+          <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Kaynak adı" />
         </label>
         <label>
           <span>Kategori</span>
           <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
             {CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+          </select>
+        </label>
+        <label>
+          <span>Ülke</span>
+          <select value={form.country} onChange={(e) => setForm({ ...form, country: e.target.value })}>
+            {COUNTRIES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
           </select>
         </label>
         <label>
@@ -160,7 +166,7 @@ function SourcesBody({ onAdded }) {
       </form>
       {err ? <p className="err" role="alert">{err}</p> : null}
       <p className="muted small">
-        Konuyu sabitlersen o kaynağın tüm haberleri o konuya girer (ör. bir spor feedi → Spor). «Otomatik» seçersen başlığa ve feedin kendi etiketlerine bakılır.
+        Konuyu sabitlersen o kaynağın tüm haberleri o konuya girer (ör. bir spor feedi → Spor). Ülke, Ulusal sekmesindeki ülke sekmelerini belirler. «Otomatik» seçersen başlığa ve feedin kendi etiketlerine bakılır.
       </p>
 
       <ul className="src-list">
@@ -179,6 +185,9 @@ function SourcesBody({ onAdded }) {
             <div className="src-ctl">
               <select aria-label="Kategori" value={r.category} onChange={(e) => patch(r.id, { category: e.target.value })}>
                 {CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+              </select>
+              <select aria-label="Ülke" value={r.country || "TR"} onChange={(e) => patch(r.id, { country: e.target.value })}>
+                {COUNTRIES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
               </select>
               <select aria-label="Konu" value={r.topic || ""} onChange={(e) => patch(r.id, { topic: e.target.value })}>
                 <option value="">Otomatik</option>
@@ -228,10 +237,10 @@ function AlertsBody({ onChanged }) {
   return (
     <div>
       <p className="muted">
-        Bu kelimeleri içeren yeni bir haber gelince kart kırmızı işaretlenir. Büyük/küçük harf ve Türkçe karakter farkı önemli değil (Çorlu = corlu).
+        Bu kelimeleri içeren yeni bir haber gelince kart kırmızı işaretlenir. Büyük/küçük harf ve Türkçe karakter farkı önemli değil (Şişli = sisli).
       </p>
       <form className="inline-form" onSubmit={add}>
-        <input value={kw} onChange={(e) => setKw(e.target.value)} placeholder="ör. Çorlu, deprem, Tekirdağ" aria-label="Uyarı kelimesi" />
+        <input value={kw} onChange={(e) => setKw(e.target.value)} placeholder="ör. deprem, zam, seçim" aria-label="Uyarı kelimesi" />
         <button className="btn primary" type="submit"><Icon name="plus" size={16} /> Ekle</button>
       </form>
       {err ? <p className="err" role="alert">{err}</p> : null}
@@ -267,6 +276,74 @@ export function AlertsDialog({ open, onClose, onChanged }) {
   return (
     <Modal open={open} onClose={onClose} title="Anahtar kelime uyarıları">
       <AlertsBody onChanged={onChanged} />
+    </Modal>
+  );
+}
+
+// ---------------- Kaynak seçici + favoriler ----------------
+function PickerBody({ prefs, savePrefs }) {
+  const [rows, setRows] = useState(null);
+  const [filter, setFilter] = useState("");
+  useEffect(() => {
+    call("/api/sources").then((r) => setRows(Array.isArray(r.d) ? r.d : []));
+  }, []);
+  const sel = new Set(prefs.sources);
+  const fav = new Set(prefs.favSources);
+  const cn = (id) => COUNTRIES.find((c) => c.id === id)?.label || id;
+  const list = (rows || [])
+    .filter((r) => !filter || (r.name + " " + cn(r.country)).toLowerCase().includes(filter.toLowerCase()))
+    .sort((a, b) => (fav.has(b.id) - fav.has(a.id)) || a.category.localeCompare(b.category) || a.name.localeCompare(b.name, "tr"));
+  const setSel = (ids) => savePrefs({ sources: [...ids] });
+  const toggle = (id) => {
+    const n = new Set(sel);
+    n.has(id) ? n.delete(id) : n.add(id);
+    setSel(n);
+  };
+  const toggleFav = (id) => {
+    const n = new Set(fav);
+    n.has(id) ? n.delete(id) : n.add(id);
+    savePrefs({ favSources: [...n] });
+  };
+  if (!rows) return <p className="muted">Yükleniyor…</p>;
+  return (
+    <div>
+      <p className="muted">
+        İşaretlediğin kaynakların haberleri görünür. Hiçbiri işaretli değilse <b>tüm kaynakların</b> haberleri görünür.
+        ★ ile favorilediğin kaynakların haberleri ana listede yıldızla öne çıkar.
+      </p>
+      <div className="picker-bar">
+        <input type="search" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Kaynak veya ülke ara" aria-label="Kaynak ara" />
+        <button className="btn" onClick={() => setSel(rows.map((r) => r.id))}>Hepsini seç</button>
+        <button className="btn" onClick={() => setSel(rows.filter((r) => fav.has(r.id)).map((r) => r.id))} disabled={!fav.size}>Favorileri seç</button>
+        <button className="btn" onClick={() => setSel([])} disabled={!sel.size}>Seçimi temizle</button>
+      </div>
+      <ul className="picker-list">
+        {list.length === 0 && <li className="muted">Kaynak bulunamadı.</li>}
+        {list.map((r) => (
+          <li key={r.id}>
+            <label className="pick-row">
+              <input type="checkbox" checked={sel.has(r.id)} onChange={() => toggle(r.id)} />
+              <span className="pick-name">{r.name}</span>
+              <span className="tag">{cn(r.country)}</span>
+              <span className="tag">{CATEGORIES.find((c) => c.id === r.category)?.label}</span>
+              <span className="muted small">{r.n} haber</span>
+            </label>
+            <button className="link" onClick={() => setSel([r.id])}>sadece bu</button>
+            <button className={"fav-btn" + (fav.has(r.id) ? " on" : "")} aria-pressed={fav.has(r.id)}
+              aria-label={r.name + (fav.has(r.id) ? " favoriden çıkar" : " favorile")} onClick={() => toggleFav(r.id)}>
+              <Icon name="star" size={18} fill={fav.has(r.id) ? "currentColor" : "none"} />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+export function SourcePicker({ open, onClose, prefs, savePrefs }) {
+  return (
+    <Modal open={open} onClose={onClose} title="Hangi kaynakların haberleri görünsün?" wide>
+      <PickerBody prefs={prefs} savePrefs={savePrefs} />
     </Modal>
   );
 }

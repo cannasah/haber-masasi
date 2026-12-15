@@ -1,11 +1,9 @@
-import "@fontsource-variable/bricolage-grotesque";
-import "@fontsource-variable/source-sans-3";
-import "@fontsource-variable/jetbrains-mono";
+import "@fontsource-variable/inter";
 import "./globals.css";
 
 export const metadata = {
   title: "Haber Masası",
-  description: "Yerel, ulusal ve dünya haberlerini tek masada toplayan kişisel haber paneli.",
+  description: "Seçtiğin kaynaklardan yerel ve ulusal haberleri tek masada toplayan kişisel haber paneli.",
   robots: { index: false, follow: false },
 };
 
@@ -13,8 +11,8 @@ export const viewport = {
   width: "device-width",
   initialScale: 1,
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#0E2217" },
-    { media: "(prefers-color-scheme: dark)", color: "#07110E" },
+    { media: "(prefers-color-scheme: light)", color: "#1558C0" },
+    { media: "(prefers-color-scheme: dark)", color: "#0A1730" },
   ],
 };
 

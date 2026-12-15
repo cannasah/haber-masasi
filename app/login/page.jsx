@@ -36,7 +36,6 @@ export default function Login() {
         <div className="login-brand">
           <span className="brand-mark big"><StampMark size={44} /></span>
           <h1>Haber Masası</h1>
-          <p>Çorlu · Trakya</p>
         </div>
         <label>
           <span>Kullanıcı adı</span>

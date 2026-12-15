@@ -1,12 +1,12 @@
 import { query, now } from "@/lib/db";
 import { json, wrap } from "@/lib/api";
-import { CATEGORY_IDS, TOPIC_IDS } from "@/lib/config";
+import { CATEGORY_IDS, TOPIC_IDS, COUNTRY_IDS } from "@/lib/config";
 
 export const dynamic = "force-dynamic";
 
 export const GET = wrap(async () => {
   const r = await query(
-    `SELECT s.id, s.name, s.url, s.kind, s.category, s.topic, s.last_ok, s.last_error,
+    `SELECT s.id, s.name, s.url, s.kind, s.category, s.country, s.topic, s.last_ok, s.last_error,
             (SELECT COUNT(*)::int FROM items i WHERE i.source_id = s.id) AS n
      FROM sources s ORDER BY s.category, s.name`
   );
@@ -18,6 +18,7 @@ export const POST = wrap(async (req) => {
   let url = String(b.url || "").trim();
   const category = CATEGORY_IDS.has(b.category) ? b.category : "ulusal";
   const topic = TOPIC_IDS.has(b.topic) ? b.topic : null;
+  const country = COUNTRY_IDS.has(b.country) ? b.country : "TR";
   let name = String(b.name || "").trim();
   let kind = "rss";
 
@@ -32,8 +33,8 @@ export const POST = wrap(async (req) => {
   }
   try {
     await query(
-      "INSERT INTO sources(name,url,kind,category,topic,created_at) VALUES($1,$2,$3,$4,$5,$6)",
-      [name || url, url, kind, category, topic, now()]
+      "INSERT INTO sources(name,url,kind,category,topic,country,created_at) VALUES($1,$2,$3,$4,$5,$6,$7)",
+      [name || url, url, kind, category, topic, country, now()]
     );
   } catch (e) {
     if (e.code === "23505") return json({ error: "Bu kaynak zaten ekli" }, 400);
