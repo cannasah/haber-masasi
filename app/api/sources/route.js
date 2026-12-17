@@ -1,6 +1,7 @@
 import { query, now } from "@/lib/db";
 import { json, wrap } from "@/lib/api";
-import { CATEGORY_IDS, TOPIC_IDS, COUNTRY_IDS } from "@/lib/config";
+import { CATEGORY_IDS, COUNTRY_IDS } from "@/lib/config";
+import { topicExists } from "@/lib/topics";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +18,7 @@ export const POST = wrap(async (req) => {
   const b = await req.json().catch(() => ({}));
   let url = String(b.url || "").trim();
   const category = CATEGORY_IDS.has(b.category) ? b.category : "ulusal";
-  const topic = TOPIC_IDS.has(b.topic) ? b.topic : null;
+  const topic = (await topicExists(b.topic)) ? b.topic : null;
   const country = COUNTRY_IDS.has(b.country) ? b.country : "TR";
   let name = String(b.name || "").trim();
   let kind = "rss";

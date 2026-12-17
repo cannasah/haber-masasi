@@ -1,6 +1,7 @@
 import { query, kvGet, kvSet } from "@/lib/db";
 import { json, wrap } from "@/lib/api";
-import { CATEGORY_IDS, TOPIC_IDS, COUNTRY_IDS } from "@/lib/config";
+import { CATEGORY_IDS, COUNTRY_IDS } from "@/lib/config";
+import { topicExists } from "@/lib/topics";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +21,7 @@ export const PATCH = wrap(async (req, { params }) => {
     sets.push(`country=$${vals.length}`);
   }
   if (b.topic !== undefined) {
-    if (b.topic && !TOPIC_IDS.has(b.topic)) return json({ error: "Geçersiz konu" }, 400);
+    if (b.topic && !(await topicExists(b.topic))) return json({ error: "Geçersiz konu" }, 400);
     vals.push(b.topic || null);
     sets.push(`topic=$${vals.length}`);
   }

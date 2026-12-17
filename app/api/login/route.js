@@ -1,6 +1,6 @@
 import { query, now } from "@/lib/db";
 import { json, wrap } from "@/lib/api";
-import { authConfigured, checkCredentials, createSession, COOKIE, SESSION_SEC } from "@/lib/auth";
+import { authConfigured, checkCredentials, createSession, COOKIE } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -26,7 +26,7 @@ export const POST = wrap(async (req) => {
   const res = json({ ok: true });
   res.headers.append(
     "Set-Cookie",
-    `${COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${SESSION_SEC}${secure ? "; Secure" : ""}`
+    `${COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax${secure ? "; Secure" : ""}`
   );
   return res;
 });

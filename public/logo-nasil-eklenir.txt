@@ -1,0 +1,4 @@
+Logonu bu klasore "logo.png" (veya "logo.svg") adiyla koy.
+Header'da "Haber Masasi" yazisinin soluna ve giris ekranina otomatik gelir.
+Logo yoksa varsayilan damga isareti gorunur.
+Onerilen: seffaf arka planli PNG, en az 200 piksel yukseklik. Header mavi oldugu icin acik renkli/beyaz logo daha iyi okunur.

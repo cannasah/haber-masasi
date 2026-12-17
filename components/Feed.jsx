@@ -43,7 +43,7 @@ export function Stamp({ on, at, just, onToggle }) {
   );
 }
 
-export function Card({ it, topicName, catName, countryName, isNew, showDay, onToggle, onImage, justId, fav, favNames, onFav }) {
+export function Card({ it, topicName, catName, countryName, isNew, showDay, onToggle, onImage, justId, fav, favNames, onFav, onSource }) {
   const [open, setOpen] = useState(false);
   const img = safe(it.image);
   const posted = Boolean(it.posted_at);
@@ -60,7 +60,7 @@ export function Card({ it, topicName, catName, countryName, isNew, showDay, onTo
           <span className={"tag cat-" + it.category}>{catName}</span>
           {countryName ? <span className="tag country">{countryName}</span> : null}
           <span className="tag">{topicName}</span>
-          <span className="c-src">{it.source}</span>
+          <button className="c-src" onClick={onSource} title="Bu kaynağın tüm haberlerini göster">{it.source}</button>
           <button
             className={"fav-btn" + (fav ? " on" : "")}
             aria-pressed={fav}

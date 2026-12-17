@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { StampMark } from "@/components/Icon";
+import BrandMark from "@/components/BrandMark";
 
 export default function Login() {
   const [user, setUser] = useState("");
@@ -20,6 +20,9 @@ export default function Login() {
       });
       const d = await r.json().catch(() => ({}));
       if (r.ok) {
+        try {
+          sessionStorage.setItem("hm-tab", "1");
+        } catch {}
         window.location.href = "/";
         return;
       }
@@ -34,7 +37,7 @@ export default function Login() {
     <main className="login">
       <form className="login-card" onSubmit={submit}>
         <div className="login-brand">
-          <span className="brand-mark big"><StampMark size={44} /></span>
+          <BrandMark size={64} className="big" />
           <h1>Haber Masası</h1>
         </div>
         <label>

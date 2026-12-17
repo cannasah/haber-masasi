@@ -1,0 +1,50 @@
+HABER MASASI - GUNCELLEME PAKETI
+
+Bu paketin icindeki dosyalari GitHub'daki deponuza AYNI KLASOR YOLUYLA yukleyin (Add file > Upload files).
+Zip'i acin, icindeki klasorleri (app, components, lib, public ...) ve dosyalari birlikte surukleyip birakin; GitHub klasor yapisini korur.
+Vercel kendiliginden yeniden yayinlar. Veritabani otomatik guncellenir (yeni tablolar kendiliginden olusur).
+
+YENI DOSYALAR (ekleyin):
+  + app/api/streams/[id]/route.js
+  + app/api/streams/route.js
+  + app/api/topics/[id]/route.js
+  + app/api/topics/route.js
+  + components/BrandMark.jsx
+  + components/LivePanel.jsx
+  + components/WorldClocks.jsx
+  + components/XPanel.jsx
+  + lib/streams.js
+  + lib/topics.js
+  + public/logo-nasil-eklenir.txt
+
+DEGISEN DOSYALAR (ustune yazin):
+  ~ .env.example
+  ~ README.md
+  ~ app/api/items/route.js
+  ~ app/api/login/route.js
+  ~ app/api/prefs/route.js
+  ~ app/api/sources/[id]/route.js
+  ~ app/api/sources/route.js
+  ~ app/api/widgets/route.js
+  ~ app/globals.css
+  ~ app/icon.svg
+  ~ app/login/page.jsx
+  ~ components/Desk.jsx
+  ~ components/Dialogs.jsx
+  ~ components/Feed.jsx
+  ~ components/Icon.jsx
+  ~ components/Widgets.jsx
+  ~ lib/auth.js
+  ~ lib/config.js
+  ~ lib/db.js
+  ~ lib/feeds.js
+  ~ lib/markets.js
+  ~ lib/refresh.js
+  ~ lib/text.js
+  ~ middleware.js
+
+SILINECEK DOSYA: yok
+
+Yeni bagimlilik yok: package.json degismedi, npm install gerekmez.
+Logo icin: public/logo.png dosyasini kendi logonla ekle (public/logo-nasil-eklenir.txt'ye bak).
+Vercel'de yeni ortam degiskeni zorunlu degil. Istege bagli: SESSION_IDLE_MIN (varsayilan 30).

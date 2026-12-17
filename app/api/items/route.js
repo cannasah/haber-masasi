@@ -1,7 +1,7 @@
 import { query, now } from "@/lib/db";
 import { json, wrap, dayRange } from "@/lib/api";
 import { fold, cluster } from "@/lib/text";
-import { CATEGORY_IDS, TOPIC_IDS, COUNTRY_IDS } from "@/lib/config";
+import { CATEGORY_IDS, COUNTRY_IDS } from "@/lib/config";
 
 export const dynamic = "force-dynamic";
 
@@ -9,7 +9,8 @@ export const GET = wrap(async (req) => {
   const sp = new URL(req.url).searchParams;
   const cat = sp.get("cat") || "";
   const country = sp.get("country") || "";
-  const topic = sp.get("topic") || "";
+  const topic = /^[a-z0-9_]+$/.test(sp.get("topic") || "") ? sp.get("topic") : "";
+  const kind = sp.get("kind") === "x" ? "x" : sp.get("kind") === "rss" ? "rss" : "";
   const q = fold((sp.get("q") || "").trim());
   const date = sp.get("date") || "";
   const posted = sp.get("posted") || "all";
@@ -45,7 +46,11 @@ export const GET = wrap(async (req) => {
     lp.push(country);
     where.push(`s.country = $${lp.length}`);
   }
-  if (TOPIC_IDS.has(topic)) {
+  if (kind) {
+    lp.push(kind);
+    where.push(`s.kind = $${lp.length}`);
+  }
+  if (topic) {
     lp.push(topic);
     where.push(`i.topic = $${lp.length}`);
   }
@@ -55,14 +60,14 @@ export const GET = wrap(async (req) => {
   const [rowsR, countsR, alertsR] = await Promise.all([
     query(
       `SELECT i.id,i.title,i.link,i.summary,i.image,i.topic,i.published,i.fetched,i.posted_at,
-              s.id AS source_id, s.name AS source, s.category, s.country
+              s.id AS source_id, s.name AS source, s.kind, s.category, s.country
        FROM items i JOIN sources s ON s.id=i.source_id ${W}
        ORDER BY i.published DESC, i.id DESC LIMIT ${windowSize}`,
       lp
     ),
     query(
-      `SELECT s.category, s.country, i.topic, COUNT(*)::int AS n, COUNT(i.posted_at)::int AS p
-       FROM items i JOIN sources s ON s.id=i.source_id ${baseW} GROUP BY 1,2,3`,
+      `SELECT s.category, s.country, s.kind, i.topic, COUNT(*)::int AS n, COUNT(i.posted_at)::int AS p
+       FROM items i JOIN sources s ON s.id=i.source_id ${baseW} GROUP BY 1,2,3,4`,
       params
     ),
     query("SELECT keyword FROM alerts"),

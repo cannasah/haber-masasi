@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Icon from "./Icon";
-import { CATEGORIES, COUNTRIES, TOPICS } from "@/lib/constants";
+import { CATEGORIES, COUNTRIES } from "@/lib/constants";
 import { ago } from "@/lib/format";
 
 const call = async (url, opt) => {
@@ -38,7 +38,7 @@ export function Modal({ open, onClose, title, children, wide }) {
 }
 
 // ---------------- Kaynaklar ----------------
-function Presets({ have, onDone, onAdded }) {
+function Presets({ have, onDone, onAdded, topics }) {
   const [list, setList] = useState([]);
   const [sel, setSel] = useState({});
   const [busy, setBusy] = useState(false);
@@ -59,7 +59,7 @@ function Presets({ have, onDone, onAdded }) {
     onAdded(chosen.length);
     onDone();
   };
-  const tn = (id) => TOPICS.find((t) => t.id === id)?.label;
+  const tn = (id) => topics.find((t) => t.id === id)?.label;
   return (
     <div>
       <p className="muted">İstediklerini işaretle. Çalışmayan bir adres olursa kaynak listesinde hatayı görürsün, silersin.</p>
@@ -92,7 +92,7 @@ function Presets({ have, onDone, onAdded }) {
   );
 }
 
-function SourcesBody({ onAdded }) {
+function SourcesBody({ onAdded, topics, onManageTopics }) {
   const [view, setView] = useState("list");
   const [rows, setRows] = useState([]);
   const [err, setErr] = useState("");
@@ -126,7 +126,7 @@ function SourcesBody({ onAdded }) {
   };
 
   if (view === "presets")
-    return <Presets have={new Set(rows.map((r) => r.url))} onDone={() => { setView("list"); load(); }} onAdded={onAdded} />;
+    return <Presets topics={topics} have={new Set(rows.map((r) => r.url))} onDone={() => { setView("list"); load(); }} onAdded={onAdded} />;
 
   return (
     <div>
@@ -156,17 +156,18 @@ function SourcesBody({ onAdded }) {
           <span>Konu</span>
           <select value={form.topic} onChange={(e) => setForm({ ...form, topic: e.target.value })}>
             <option value="">Otomatik algıla</option>
-            {TOPICS.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+            {topics.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
           </select>
         </label>
         <div className="f-btns">
           <button className="btn primary" type="submit"><Icon name="plus" size={16} /> Ekle</button>
           <button className="btn" type="button" onClick={() => setView("presets")}><Icon name="rss" size={16} /> Hazır kaynaklar</button>
+          <button className="btn" type="button" onClick={onManageTopics}><Icon name="plus" size={16} /> Konu ekle / düzenle</button>
         </div>
       </form>
       {err ? <p className="err" role="alert">{err}</p> : null}
       <p className="muted small">
-        Konuyu sabitlersen o kaynağın tüm haberleri o konuya girer (ör. bir spor feedi → Spor). Ülke, Ulusal sekmesindeki ülke sekmelerini belirler. «Otomatik» seçersen başlığa ve feedin kendi etiketlerine bakılır.
+        Konuyu sabitlersen o kaynağın tüm haberleri o konuya girer (ör. bir spor feedi → Spor). Kendi konunu «Konu ekle» ile oluşturup buradan seçebilirsin. Ülke, Ulusal sekmesindeki ülke sekmelerini belirler. «Otomatik» seçersen başlığa ve feedin kendi etiketlerine bakılır.
       </p>
 
       <ul className="src-list">
@@ -191,7 +192,7 @@ function SourcesBody({ onAdded }) {
               </select>
               <select aria-label="Konu" value={r.topic || ""} onChange={(e) => patch(r.id, { topic: e.target.value })}>
                 <option value="">Otomatik</option>
-                {TOPICS.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+                {topics.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
               </select>
               <button className="btn icon" onClick={() => del(r)} aria-label={r.name + " kaynağını sil"}><Icon name="trash" size={16} /></button>
             </div>
@@ -202,10 +203,10 @@ function SourcesBody({ onAdded }) {
   );
 }
 
-export function SourcesDialog({ open, onClose, onAdded }) {
+export function SourcesDialog({ open, onClose, onAdded, topics, onManageTopics }) {
   return (
     <Modal open={open} onClose={onClose} title="Kaynaklar" wide>
-      <SourcesBody onAdded={onAdded} />
+      <SourcesBody onAdded={onAdded} topics={topics} onManageTopics={onManageTopics} />
     </Modal>
   );
 }
@@ -324,6 +325,7 @@ function PickerBody({ prefs, savePrefs }) {
             <label className="pick-row">
               <input type="checkbox" checked={sel.has(r.id)} onChange={() => toggle(r.id)} />
               <span className="pick-name">{r.name}</span>
+              {r.kind === "x" ? <span className="tag">X</span> : null}
               <span className="tag">{cn(r.country)}</span>
               <span className="tag">{CATEGORIES.find((c) => c.id === r.category)?.label}</span>
               <span className="muted small">{r.n} haber</span>
@@ -344,6 +346,127 @@ export function SourcePicker({ open, onClose, prefs, savePrefs }) {
   return (
     <Modal open={open} onClose={onClose} title="Hangi kaynakların haberleri görünsün?" wide>
       <PickerBody prefs={prefs} savePrefs={savePrefs} />
+    </Modal>
+  );
+}
+
+// ---------------- Kendi konuların ----------------
+function TopicsBody({ topics, onChanged }) {
+  const [label, setLabel] = useState("");
+  const [kw, setKw] = useState("");
+  const [err, setErr] = useState("");
+  const add = async (e) => {
+    e.preventDefault();
+    const r = await send("POST", "/api/topics", { label, keywords: kw });
+    setErr(r.d.error || "");
+    if (r.ok) {
+      setLabel("");
+      setKw("");
+      onChanged();
+    }
+  };
+  const custom = topics.filter((t) => t.custom);
+  return (
+    <div>
+      <p className="muted">
+        Kendi konunu oluştur. Oluşturduğun konu üstteki konu düğmelerinde görünür ve Kaynaklar'da bir kaynağa sabitlenebilir.
+        İstersen anahtar kelime de yaz: başlığında ya da özetinde bu kelimeler geçen yeni haberler otomatik bu konuya girer.
+      </p>
+      <form className="src-form topic-form" onSubmit={add}>
+        <label><span>Konu adı</span><input required value={label} onChange={(e) => setLabel(e.target.value)} maxLength={30} placeholder="ör. Deprem, Seçim 2028" /></label>
+        <label className="f-wide2"><span>Anahtar kelimeler (isteğe bağlı, virgülle)</span><input value={kw} onChange={(e) => setKw(e.target.value)} placeholder="ör. deprem, artçı, AFAD" /></label>
+        <div className="f-btns"><button className="btn primary" type="submit"><Icon name="plus" size={16} /> Konu ekle</button></div>
+      </form>
+      {err ? <p className="err" role="alert">{err}</p> : null}
+      <ul className="src-list">
+        {custom.length === 0 && <li className="muted">Henüz kendi eklediğin konu yok.</li>}
+        {custom.map((t) => (
+          <li key={t.id}>
+            <div className="src-main">
+              <strong>{t.label}</strong>
+              <div className="muted small">{t.keywords ? "Anahtar kelimeler: " + t.keywords : "Anahtar kelime yok (kaynağa sabitleyerek kullan)"}</div>
+            </div>
+            <button className="btn icon" aria-label={t.label + " konusunu sil"}
+              onClick={async () => {
+                if (!confirm(`“${t.label}” konusu silinsin mi? Haberleri “Gündem”e döner.`)) return;
+                await call("/api/topics/" + t.id, { method: "DELETE" });
+                onChanged();
+              }}><Icon name="trash" size={16} /></button>
+          </li>
+        ))}
+      </ul>
+      <p className="muted small">Hazır konular: {topics.filter((t) => !t.custom).map((t) => t.label).join(", ")}.</p>
+    </div>
+  );
+}
+
+export function TopicsDialog({ open, onClose, topics, onChanged }) {
+  return (
+    <Modal open={open} onClose={onClose} title="Konular">
+      <TopicsBody topics={topics} onChanged={onChanged} />
+    </Modal>
+  );
+}
+
+// ---------------- Canlı yayın listesi ----------------
+function StreamsBody({ onChanged }) {
+  const [rows, setRows] = useState([]);
+  const [url, setUrl] = useState("");
+  const [name, setName] = useState("");
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const load = useCallback(async () => {
+    const r = await call("/api/streams");
+    if (Array.isArray(r.d)) setRows(r.d);
+  }, []);
+  useEffect(() => {
+    load();
+  }, [load]);
+  const add = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    const r = await send("POST", "/api/streams", { url, name });
+    setBusy(false);
+    setErr(r.d.error || "");
+    if (r.ok) {
+      setUrl("");
+      setName("");
+      await load();
+      onChanged(r.d.id);
+    }
+  };
+  const kindName = { video: "Video", channel: "Kanal (hep güncel yayın)", embed: "Gömme adresi" };
+  return (
+    <div>
+      <p className="muted">
+        Bir YouTube canlı yayın linki (watch?v=…, youtu.be/…, /live/…), kanal adresi (youtube.com/@kanaladi ya da youtube.com/channel/UC…) veya başka bir sitenin https gömme (embed) adresini yapıştır.
+        <b> Kanal adresi eklersen</b> yayın yeniden başlasa bile o kanalın güncel canlı yayını açılır; video linki ise yayın bitince çalışmaz.
+      </p>
+      <form className="src-form" onSubmit={add}>
+        <label className="f-wide"><span>Yayın adresi</span><input required value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://www.youtube.com/@kanaladi" /></label>
+        <label className="f-wide2"><span>Ad (isteğe bağlı)</span><input value={name} onChange={(e) => setName(e.target.value)} placeholder="Kanalın adı" /></label>
+        <div className="f-btns"><button className="btn primary" type="submit" disabled={busy}><Icon name="plus" size={16} /> {busy ? "Ekleniyor…" : "Yayın ekle"}</button></div>
+      </form>
+      {err ? <p className="err" role="alert">{err}</p> : null}
+      <ul className="src-list">
+        {rows.length === 0 && <li className="muted">Henüz yayın yok.</li>}
+        {rows.map((r) => (
+          <li key={r.id}>
+            <div className="src-main"><strong>{r.name}</strong> <span className="tag">{kindName[r.kind]}</span><div className="src-url">{r.ref}</div></div>
+            <button className="btn icon" aria-label={r.name + " yayınını sil"} onClick={async () => { await call("/api/streams/" + r.id, { method: "DELETE" }); await load(); onChanged(); }}>
+              <Icon name="trash" size={16} />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+export function StreamsDialog({ open, onClose, onChanged }) {
+  return (
+    <Modal open={open} onClose={onClose} title="Canlı yayınlar" wide>
+      <StreamsBody onChanged={onChanged} />
     </Modal>
   );
 }

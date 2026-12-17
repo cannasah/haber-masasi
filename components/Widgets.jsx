@@ -37,7 +37,11 @@ export function Markets({ m, nowSec }) {
       <Tick label="EUR/TRY" value={m.eurTry != null ? "₺" + nf2.format(m.eurTry) : "—"} change={m.change?.eurTry} />
       <Tick label="BTC/USD" value={m.btcUsd != null ? "$" + nf0.format(m.btcUsd) : "—"} change={m.change?.btcUsd} />
       <Tick label="BTC/TRY" value={m.btcTry != null ? "₺" + nf0.format(m.btcTry) : "—"} change={m.change?.btcTry} />
-      <span className={"tape-meta" + (stale ? " stale" : "")} title={m.fiatSource ? "Kur kaynağı: " + m.fiatSource : ""}>
+      <Tick label="GRAM ALTIN" value={m.gold?.gramTry != null ? "₺" + nf2.format(m.gold.gramTry) : "—"} change={m.gold?.chg} />
+      <Tick label="ONS ALTIN" value={m.gold ? "$" + nf2.format(m.gold.ozUsd) : "—"} change={m.gold?.chg} />
+      <Tick label="ONS GÜMÜŞ" value={m.silver ? "$" + nf2.format(m.silver.ozUsd) : "—"} change={m.silver?.chg} />
+      <Tick label="BIST 100" value={m.bist ? nf2.format(m.bist.value) : "—"} change={m.bist?.chg} />
+      <span className={"tape-meta" + (stale ? " stale" : "")} title={(m.fiatSource ? "Kur kaynağı: " + m.fiatSource + ". " : "") + "Altın, gümüş ve BIST 100 piyasa kapalıyken son kapanışı gösterir. Gram altın, ons fiyatından hesaplanır."}>
         {stale && <Icon name="warn" size={13} />}
         {stale ? "güncel değil · son " : "güncel · "}
         {fmtTime(m.updated)}
@@ -87,8 +91,14 @@ export function WeatherPanel({ w, favCity, onFavCity }) {
           );
         })}
       </ul>
+      {[["TR", "Türkiye"], ["XX", "Yurt dışı"]].map(([grp, title]) => {
+        const list = rest.filter((c) => (grp === "TR" ? c.country === "TR" || !c.country : c.country && c.country !== "TR"));
+        if (!list.length) return null;
+        return (
+      <div key={grp} className="wx-grp">
+      <h3 className="wx-gh">{title}</h3>
       <ul className="wx-cities">
-        {rest.map((c) => {
+        {list.map((c) => {
           const cw = wmo(c.code, c.isDay);
           const today = c.daily[0];
           return (
@@ -106,6 +116,9 @@ export function WeatherPanel({ w, favCity, onFavCity }) {
           );
         })}
       </ul>
+      </div>
+        );
+      })}
     </section>
   );
 }

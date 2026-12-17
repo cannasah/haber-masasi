@@ -1,18 +1,22 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Icon, { StampMark } from "./Icon";
+import Icon from "./Icon";
+import BrandMark from "./BrandMark";
+import WorldClocks from "./WorldClocks";
+import LivePanel from "./LivePanel";
+import XPanel from "./XPanel";
 import { Markets, WeatherPanel } from "./Widgets";
 import { Card } from "./Feed";
 import Lightbox from "./Lightbox";
-import { SourcesDialog, AlertsDialog, SourcePicker } from "./Dialogs";
+import { SourcesDialog, AlertsDialog, SourcePicker, TopicsDialog, StreamsDialog } from "./Dialogs";
 import { CATEGORIES, COUNTRIES, TOPICS } from "@/lib/constants";
 import { ago, fmtTime, longDate, shiftDate, todayStr } from "@/lib/format";
 
 const PAGE = 50;
-const TOPIC_NAME = Object.fromEntries(TOPICS.map((t) => [t.id, t.label]));
 const CAT_NAME = Object.fromEntries(CATEGORIES.map((c) => [c.id, c.label]));
 const COUNTRY_NAME = Object.fromEntries(COUNTRIES.map((c) => [c.id, c.label]));
-const NO_PREFS = { sources: [], favSources: [], favTopics: [], favCity: "" };
+const NO_PREFS = { sources: [], favSources: [], favTopics: [], favCity: "", showLive: false, showX: false, liveCount: 2, liveSlots: [], xAccount: "" };
+const BASE_TOPICS = TOPICS.map((t) => ({ ...t, custom: false }));
 
 async function api(url, opt) {
   const r = await fetch(url, opt);
@@ -26,25 +30,27 @@ async function api(url, opt) {
 const post = (url, body) =>
   api(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
 
-function Clock() {
-  const [t, setT] = useState(null);
+/** Her yeni sekme/pencerede (ve tarayıcı kapandıktan sonra) şifre yeniden istenir. */
+export default function Desk() {
+  const [ok, setOk] = useState(false);
   useEffect(() => {
-    setT(new Date());
-    const id = setInterval(() => setT(new Date()), 1000);
-    return () => clearInterval(id);
+    let has = true;
+    try {
+      has = Boolean(sessionStorage.getItem("hm-tab"));
+    } catch {}
+    if (!has) {
+      fetch("/api/logout", { method: "POST" }).finally(() => {
+        window.location.href = "/login";
+      });
+      return;
+    }
+    setOk(true);
   }, []);
-  if (!t) return <div className="clock" aria-hidden="true" />;
-  const f = (o) => new Intl.DateTimeFormat("tr-TR", { timeZone: "Europe/Istanbul", ...o }).format(t);
-  return (
-    <div className="clock" aria-label="Tarih ve saat">
-      <span className="clock-d">{f({ weekday: "long", day: "numeric", month: "long", year: "numeric" })}</span>
-      <span className="clock-t">{f({ hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" })}</span>
-    </div>
-  );
+  return ok ? <DeskInner /> : <div className="gate" aria-busy="true" />;
 }
 
-export default function Desk() {
-  const [cat, setCat] = useState("");
+function DeskInner() {
+  const [cat, setCat] = useState(""); // "", yerel, ulusal, x
   const [country, setCountry] = useState("");
   const [topic, setTopic] = useState("");
   const [date, setDate] = useState(todayStr);
@@ -53,7 +59,10 @@ export default function Desk() {
   const [qd, setQd] = useState("");
   const [group, setGroup] = useState(true);
   const [onlyAl, setOnlyAl] = useState(false);
+  const [onlySource, setOnlySource] = useState(null); // {id, name}
   const [prefs, setPrefs] = useState(null);
+  const [topics, setTopics] = useState(BASE_TOPICS);
+  const [streams, setStreams] = useState([]);
 
   const [res, setRes] = useState({ items: [], total: 0, hasMore: false, counts: [] });
   const [loading, setLoading] = useState(true);
@@ -75,8 +84,10 @@ export default function Desk() {
   const resRef = useRef(res);
   resRef.current = res;
   const toastTimer = useRef(null);
+  const prevDate = useRef(null);
   const P = prefs || NO_PREFS;
-  const srcKey = P.sources.join(",");
+  const srcKey = onlySource ? String(onlySource.id) : P.sources.join(",");
+  const TOPIC_NAME = useMemo(() => Object.fromEntries(topics.map((t) => [t.id, t.label])), [topics]);
 
   const say = useCallback((msg) => {
     setToast(msg);
@@ -84,7 +95,7 @@ export default function Desk() {
     toastTimer.current = setTimeout(() => setToast(""), 4000);
   }, []);
 
-  // ---- tercihler (seçili kaynaklar, favoriler): veritabanında saklanır ----
+  // ---- tercihler, konular, yayınlar ----
   useEffect(() => {
     api("/api/prefs").then((r) => setPrefs(r.ok ? { ...NO_PREFS, ...r.d } : NO_PREFS));
   }, []);
@@ -98,6 +109,18 @@ export default function Desk() {
     [say]
   );
   const toggleIn = (list, v) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
+  const loadTopics = useCallback(async () => {
+    const r = await api("/api/topics");
+    if (r.ok && Array.isArray(r.d)) setTopics(r.d);
+  }, []);
+  const loadStreams = useCallback(async () => {
+    const r = await api("/api/streams");
+    if (r.ok && Array.isArray(r.d)) setStreams(r.d);
+  }, []);
+  useEffect(() => {
+    loadTopics();
+    loadStreams();
+  }, [loadTopics, loadStreams]);
 
   // ---- tema ve ekran genişliği ----
   useEffect(() => {
@@ -130,7 +153,9 @@ export default function Desk() {
       if (!quiet && !append) setLoading(true);
       const offset = append ? resRef.current.items.length : 0;
       const p = new URLSearchParams({
-        cat, country, topic, q: qd, date, posted, src: srcKey, alerts: onlyAl ? "1" : "0", group: group ? "1" : "0",
+        cat: onlySource || cat === "x" ? "" : cat,
+        kind: onlySource ? "" : cat === "x" ? "x" : "rss",
+        country, topic, q: qd, date, posted, src: srcKey, alerts: onlyAl ? "1" : "0", group: group ? "1" : "0",
         offset: String(offset), limit: String(PAGE),
       });
       const r = await api("/api/items?" + p);
@@ -151,7 +176,7 @@ export default function Desk() {
         setStale(false);
       }
     },
-    [prefs, cat, country, topic, qd, date, posted, srcKey, onlyAl, group]
+    [prefs, cat, onlySource, country, topic, qd, date, posted, srcKey, onlyAl, group]
   );
   useEffect(() => {
     load();
@@ -215,6 +240,9 @@ export default function Desk() {
     await refresh();
   };
   const logout = async () => {
+    try {
+      sessionStorage.removeItem("hm-tab");
+    } catch {}
     await post("/api/logout");
     window.location.href = "/login";
   };
@@ -232,48 +260,73 @@ export default function Desk() {
     }
     setTimeout(() => load({ quiet: true, soft: true }), 900);
   };
+  const viewSource = (id, name) => {
+    prevDate.current = date;
+    setOnlySource({ id, name });
+    setDate("");
+    setCountry("");
+    setTopic("");
+    setOnlyAl(false);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  const clearSource = () => {
+    setOnlySource(null);
+    setDate(prevDate.current ?? todayStr());
+  };
+  const onStreamsChanged = async (newId) => {
+    await loadStreams();
+    if (newId) {
+      const count = P.liveCount || 2;
+      const slots = [0, 1, 2, 3].map((i) => P.liveSlots?.[i] ?? null);
+      const free = slots.findIndex((x, i) => i < count && x == null);
+      if (free >= 0) {
+        slots[free] = newId;
+        savePrefs({ liveSlots: slots, showLive: true });
+      }
+    }
+  };
 
-  // ---- sayaçlar (satırlar: kategori × ülke × konu) ----
+  // ---- sayaçlar (satırlar: kategori × ülke × tür × konu) ----
   const metric = (c) => (posted === "yes" ? c.p : posted === "no" ? c.n - c.p : c.n);
-  const counts = res.counts || [];
-  const byCat = {};
-  let all = 0, allPosted = 0, allN = 0;
-  for (const c of counts) {
-    byCat[c.category] = (byCat[c.category] || 0) + metric(c);
-    all += metric(c);
-    allPosted += c.p;
-    allN += c.n;
-  }
-  const inCat = counts.filter((c) => !cat || c.category === cat);
+  const sum = (arr) => arr.reduce((a, c) => a + metric(c), 0);
+  const rows = res.counts || [];
+  const rssRows = rows.filter((c) => c.kind !== "x");
+  const xRows = rows.filter((c) => c.kind === "x");
+  const byCat = { yerel: sum(rssRows.filter((c) => c.category === "yerel")), ulusal: sum(rssRows.filter((c) => c.category === "ulusal")) };
+  const all = sum(rssRows);
+  const xTotal = sum(xRows);
+  const kindRows = onlySource ? rows : cat === "x" ? xRows : rssRows;
+  const viewRows = onlySource ? rows : cat === "x" ? xRows : rssRows.filter((c) => !cat || c.category === cat);
+  const allN = kindRows.reduce((a, c) => a + c.n, 0);
+  const allPosted = kindRows.reduce((a, c) => a + c.p, 0);
   const byCountry = {};
-  for (const c of inCat) byCountry[c.country] = (byCountry[c.country] || 0) + metric(c);
+  for (const c of viewRows) byCountry[c.country] = (byCountry[c.country] || 0) + metric(c);
   const countryList = Object.keys(byCountry).sort((a, b) => (a === "TR" ? -1 : b === "TR" ? 1 : byCountry[b] - byCountry[a]));
   const byTopic = {};
-  for (const c of inCat) if (!country || c.country === country) byTopic[c.topic] = (byTopic[c.topic] || 0) + metric(c);
+  for (const c of viewRows) if (!country || c.country === country) byTopic[c.topic] = (byTopic[c.topic] || 0) + metric(c);
   const topicTotal = Object.values(byTopic).reduce((a, b) => a + b, 0);
 
   useEffect(() => {
-    if (country && !countryList.includes(country) && counts.length) setCountry("");
-  }, [country, countryList.join(","), counts.length]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (country && !countryList.includes(country) && rows.length) setCountry("");
+  }, [country, countryList.join(","), rows.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const topicOrder = useMemo(() => {
-    const fav = TOPICS.filter((t) => P.favTopics.includes(t.id));
-    return [...fav, ...TOPICS.filter((t) => !P.favTopics.includes(t.id))];
-  }, [P.favTopics]);
-
+  const topicOrder = useMemo(() => [...topics.filter((t) => P.favTopics.includes(t.id)), ...topics.filter((t) => !P.favTopics.includes(t.id))], [topics, P.favTopics]);
   const favSet = useMemo(() => new Set(P.favSources), [P.favSources]);
   const imgItems = useMemo(() => res.items.filter((i) => i.image), [res.items]);
   const today = todayStr();
   const lastRefresh = widgets?.last;
+  const xHandles = widgets?.xHandles || [];
 
   const emptyHint =
     widgets && widgets.sources?.total === 0
       ? "Henüz hiç kaynak yok. Üstten «Kaynaklar» → «Hazır kaynaklar» ile başla."
-      : P.sources.length
-        ? "Seçili kaynaklardan bu filtrelerle haber bulunamadı. «Kaynaklar» düğmesinden seçimi değiştirebilirsin."
-        : date && date !== today
-          ? "Bu güne ait haber yok. Başka bir gün seç ya da «Tüm günler»e bak."
-          : "Bu filtrelerle haber bulunamadı.";
+      : cat === "x"
+        ? "Henüz X gönderisi yok. Kaynaklar'dan bir X hesabı ekle (ör. @saglikbakanligi). X için API anahtarı gerekir, ayrıntı README'de."
+        : P.sources.length || onlySource
+          ? "Seçili kaynaklardan bu filtrelerle haber bulunamadı."
+          : date && date !== today
+            ? "Bu güne ait haber yok. Başka bir gün seç ya da «Tüm günler»e bak."
+            : "Bu filtrelerle haber bulunamadı.";
 
   return (
     <div className="desk">
@@ -281,11 +334,13 @@ export default function Desk() {
         <header className="mast">
           <div className="mast-row">
             <div className="brand">
-              <span className="brand-mark"><StampMark size={30} /></span>
+              <BrandMark size={38} />
               <h1>Haber Masası</h1>
             </div>
-            <Clock />
+            <WorldClocks />
             <div className="mast-acts">
+              <button className={"ibtn" + (P.showLive ? " on" : "")} aria-pressed={P.showLive} onClick={() => savePrefs({ showLive: !P.showLive })} aria-label="Canlı yayın panelini aç/kapat" title="Canlı yayın"><Icon name="tv" /></button>
+              <button className={"ibtn" + (P.showX ? " on" : "")} aria-pressed={P.showX} onClick={() => savePrefs({ showX: !P.showX })} aria-label="X panelini aç/kapat" title="X paneli"><Icon name="xlogo" size={17} /></button>
               <button className="ibtn" onClick={refresh} disabled={refreshing} aria-label="Şimdi çek" title="Şimdi çek">
                 <Icon name="refresh" className={refreshing ? "spin" : ""} />
               </button>
@@ -302,9 +357,10 @@ export default function Desk() {
 
         <div className="controls">
           <div className="tabs" role="tablist" aria-label="Haber kategorisi">
-            {[{ id: "", label: "Tümü" }, ...CATEGORIES].map((c) => (
-              <button key={c.id} role="tab" aria-selected={cat === c.id} className={"tab" + (cat === c.id ? " on" : "")} onClick={() => setCat(c.id)}>
-                {c.label} <b>{c.id ? byCat[c.id] || 0 : all}</b>
+            {[{ id: "", label: "Tümü" }, ...CATEGORIES, { id: "x", label: "X" }].map((c) => (
+              <button key={c.id} role="tab" aria-selected={cat === c.id} className={"tab" + (cat === c.id ? " on" : "")} onClick={() => { setCat(c.id); if (onlySource) clearSource(); }}>
+                {c.id === "x" && <Icon name="xlogo" size={13} />}
+                {c.label} <b>{c.id === "" ? all : c.id === "x" ? xTotal : byCat[c.id] || 0}</b>
               </button>
             ))}
           </div>
@@ -385,16 +441,32 @@ export default function Desk() {
               </span>
             );
           })}
+          <button className="chip add" onClick={() => setDlg("topics")} title="Kendi konunu ekle">
+            <Icon name="plus" size={14} /> Konu ekle
+          </button>
           <button className={"chip alert" + (onlyAl ? " on" : "")} aria-pressed={onlyAl} onClick={() => setOnlyAl(!onlyAl)}>
             <Icon name="bell" size={14} /> Uyarılı
           </button>
         </div>
       </div>
 
-      <div className="body">
+      <div className={"body" + (P.showLive ? " has-live" : "")}>
+        {P.showLive && (
+          <aside className="rail-l">
+            <LivePanel P={P} streams={streams} savePrefs={savePrefs} onManage={() => setDlg("streams")} />
+          </aside>
+        )}
+
         <main className="feed" aria-busy={loading}>
+          {onlySource && (
+            <div className="src-pill" role="status">
+              <Icon name="rss" size={16} />
+              <span><b>{onlySource.name}</b> kaynağının tüm haberleri</span>
+              <button className="btn" onClick={clearSource}><Icon name="x" size={15} /> Tüm kaynaklara dön</button>
+            </div>
+          )}
           <div className="day-h">
-            <h2>{q ? `“${q}” araması` : date ? longDate(date) : "Tüm günler"}</h2>
+            <h2>{q ? `“${q}” araması` : onlySource ? onlySource.name : date ? longDate(date) : "Tüm günler"}</h2>
             <span className="day-n">{res.total} haber{posted === "all" && allPosted ? ` · ${allPosted} yayında` : ""}</span>
           </div>
 
@@ -427,6 +499,7 @@ export default function Desk() {
                     isNew={it.fetched > baseline.current} showDay={!date} justId={justId}
                     fav={favNames.length > 0} favNames={[...new Set(favNames)]}
                     onFav={() => savePrefs({ favSources: toggleIn(P.favSources, it.source_id) })}
+                    onSource={() => viewSource(it.source_id, it.source)}
                     onToggle={() => togglePosted(it)}
                     onImage={() => setLb(imgItems.findIndex((x) => x.id === it.id))} />
                 );
@@ -441,6 +514,10 @@ export default function Desk() {
         </main>
 
         <aside className="side">
+          {P.showX && (
+            <XPanel handles={xHandles} account={P.xAccount} theme={theme}
+              onAccount={(h) => savePrefs({ xAccount: h })} onClose={() => savePrefs({ showX: false })} />
+          )}
           <details className="fold" open={wide}>
             <summary>Hava durumu ve veri durumu</summary>
             <WeatherPanel w={widgets?.weather} favCity={P.favCity} onFavCity={(c) => savePrefs({ favCity: c })} />
@@ -465,9 +542,11 @@ export default function Desk() {
       </div>
 
       {lb >= 0 && imgItems.length > 0 && <Lightbox items={imgItems} index={Math.min(lb, imgItems.length - 1)} onIndex={setLb} onClose={() => setLb(-1)} />}
-      <SourcesDialog open={dlg === "sources"} onClose={() => setDlg("")} onAdded={afterSourceAdd} />
+      <SourcesDialog open={dlg === "sources"} onClose={() => setDlg("")} onAdded={afterSourceAdd} topics={topics} onManageTopics={() => setDlg("topics")} />
       <SourcePicker open={dlg === "picker"} onClose={() => setDlg("")} prefs={P} savePrefs={savePrefs} />
       <AlertsDialog open={dlg === "alerts"} onClose={() => setDlg("")} onChanged={() => load({ quiet: true })} />
+      <TopicsDialog open={dlg === "topics"} onClose={() => setDlg("")} topics={topics} onChanged={async () => { await loadTopics(); load({ quiet: true }); }} />
+      <StreamsDialog open={dlg === "streams"} onClose={() => setDlg("")} onChanged={onStreamsChanged} />
       <div className="toast" role="status" aria-live="polite">{toast}</div>
     </div>
   );
