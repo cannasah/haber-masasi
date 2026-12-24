@@ -64,10 +64,10 @@ Panel sekmesi arka plandayken (gizliyken) kendini yenilemeyi durdurur ve sekmeye
 | `ADMIN_PASS` | `1395` |
 | `CRON_SECRET` | uzun rastgele bir metin (ör. 30 karakter) |
 
-4. **Deployments → son dağıtımın yanındaki ⋯ → Redeploy**. Siteyi aç, `admin / 1395` ile gir.
+4. **Deployments → son dağıtımın yanındaki ⋯ → Redeploy**. Siteyi aç, belirlediğin yönetici bilgileriyle giriş yap.
 5. Sağ üstten **Kaynaklar → Hazır kaynaklar**'a gir, istediklerini işaretle, ekle. Haberler birkaç saniyede gelir.
 
-> Şifre kodun içinde değil, sadece Vercel'deki değişkende durur. 4 haneli şifre tahmin edilmesi kolaydır; sitede 15 dakikada 8 hatalı denemeden sonra giriş kilitlenir, ama ileride daha uzun bir şifre koymanı öneririm (`ADMIN_PASS` değiştirip yeniden dağıt).
+> Yönetici parolasını başka hiçbir yerde kullanma. `SESSION_SECRET` değerini paroladan bağımsız, kriptografik olarak rastgele üret ve kaynak koduna/sohbetlere ekleme. Bu sürümde çok kullanıcılı giriş henüz devreye alınmadığından mevcut tek-yönetici girişi çalışmaya devam eder.
 
 ---
 
