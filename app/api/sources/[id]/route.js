@@ -29,13 +29,26 @@ export const PATCH = wrap(async (req, { params }) => {
     vals.push(String(b.name).slice(0, 120)); sets.push("name=$" + vals.length);
   }
   if (!sets.length) return json({ error: "Değişiklik yok" }, 400);
-  vals.push(Number(id));
-  await transaction(async (client) => {
-    const updated = await client.query("UPDATE sources SET " + sets.join(",") + " WHERE id=$" + vals.length + " RETURNING id", vals);
-    if (!updated.rowCount) throw Object.assign(new Error("Kaynak bulunamadı"), { status: 404 });
-    if (b.topic) await client.query("UPDATE items SET topic=$1 WHERE source_id=$2", [b.topic, Number(id)]);
+  if (typeof b.version !== "string" || !/^\\d+$/.test(b.version)) {
+    return json({ error: "Kayıt sürümü eksik. Listeyi yenileyip tekrar deneyin." }, 428);
+  }
+  const n = Number(id);
+  if (!Number.isSafeInteger(n) || n < 1) return json({ error: "Geçersiz kaynak" }, 400);
+  const updated = await transaction(async (client) => {
+    const result = await client.query(
+      "UPDATE sources SET " + sets.join(",") + " WHERE id=$" + (vals.length + 1) + " AND xmin::text=$" + (vals.length + 2) + " RETURNING id, xmin::text AS version",
+      [...vals, n, b.version]
+    );
+    if (!result.rowCount) {
+      const exists = await client.query("SELECT 1 FROM sources WHERE id=$1", [n]);
+      return { conflict: exists.rowCount > 0 };
+    }
+    if (b.topic) await client.query("UPDATE items SET topic=$1 WHERE source_id=$2", [b.topic, n]);
+    return { row: result.rows[0] };
   });
-  return json({ ok: true });
+  if (updated.conflict) return json({ error: "Bu kaynak başka bir oturumda değiştirilmiş. Güncel kayıt yüklendi; değişikliğinizi yeniden uygulayın.", conflict: true }, 409);
+  if (!updated.row) return json({ error: "Kaynak bulunamadı" }, 404);
+  return json({ ok: true, version: updated.row.version });
 });
 
 export const DELETE = wrap(async (req, { params }) => {
