@@ -92,7 +92,7 @@ h1, h2, h3, p { margin: 0; }
 /* ---------- Üst çubuk: sadece araçlar, ortalı ---------- */
 .mast { background: var(--mast); color: #fff; padding: 7px 12px; position: sticky; top: 0; z-index: 30; }
 .mast-bar { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 4px 6px; }
-.hbtn { display: inline-flex; align-items: center; gap: 7px; min-height: 38px; padding: 0 12px; border-radius: 10px; border: 1px solid transparent; background: transparent; color: #fff; font-weight: 600; font-size: 14.5px; }
+.hbtn { display: inline-flex; align-items: center; gap: 7px; min-height: 38px; padding: 0 12px; border-radius: 10px; border: 1px solid transparent; background: transparent; color: #fff; font-weight: 600; font-size: 14.5px; text-decoration: none; }\n.hbtn:hover, .hbtn:focus-visible { text-decoration: none; }
 .hbtn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.14); border-color: var(--mast-line); }
 .hbtn.on { background: rgba(255, 255, 255, 0.22); border-color: var(--mast-line); }
 .hbtn:disabled { opacity: 0.7; }
@@ -373,3 +373,35 @@ input[type="text"], input[type="password"], input[type="search"], input:not([typ
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
 }
+
+/* ---------- Yönetim / kullanıcılar ---------- */
+.admin-page { width: min(1240px, calc(100% - 32px)); margin: 0 auto; padding: 28px 0 56px; display: grid; gap: 20px; }
+.admin-top { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 18px; }
+.admin-top h1 { font-size: clamp(26px, 4vw, 36px); letter-spacing: -.04em; margin: 3px 0; }
+.admin-top p, .admin-section-head p { color: var(--muted); font-size: 14px; }
+.admin-kicker { color: var(--brand-text); font-size: 11px; font-weight: 800; letter-spacing: .13em; }
+.admin-panel { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 22px; box-shadow: 0 5px 20px rgba(20,45,80,.04); }
+.admin-section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+.admin-section-head h2 { font-size: 19px; margin-bottom: 3px; }
+.admin-form { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px; align-items: end; }
+.admin-form label { display: grid; gap: 6px; font-size: 13px; font-weight: 700; color: var(--muted); }
+.admin-form input, .admin-form select, .admin-table select { width: 100%; min-width: 0; height: 42px; border: 1px solid var(--line-strong); border-radius: 9px; padding: 0 10px; background: var(--paper); color: var(--ink); }
+.admin-form button { height: 42px; }
+.admin-muted, .admin-form .admin-muted { color: var(--muted); font-weight: 400; }
+.admin-table-wrap { overflow-x: auto; }
+.admin-table { width: 100%; border-collapse: collapse; min-width: 700px; text-align: left; }
+.admin-table th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+.admin-table td { padding: 13px 12px; border-bottom: 1px solid var(--line); font-size: 14px; }
+.admin-table tbody tr:last-child td { border-bottom: 0; }
+.admin-table td:first-child small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+.admin-table select { height: 36px; max-width: 170px; }
+.admin-status { display: inline-flex; border-radius: 99px; padding: 4px 9px; font-size: 12px; font-weight: 700; }
+.admin-status.active { background: var(--ok-soft); color: var(--ok); }
+.admin-status.inactive { background: var(--alert-soft); color: var(--alert); }
+.mini.danger { color: var(--alert); }
+.admin-alert { border-radius: 10px; padding: 12px 14px; font-size: 14px; font-weight: 600; }
+.admin-alert.error { background: var(--alert-soft); color: var(--alert); }
+.admin-alert.success { background: var(--ok-soft); color: var(--ok); }
+.admin-footnote { color: var(--muted); font-size: 13px; }
+@media (max-width: 850px) { .admin-form { grid-template-columns: repeat(2,minmax(0,1fr)); } .admin-top { grid-template-columns: 1fr auto; } .admin-top > div { grid-column: 1 / -1; grid-row: 1; } }
+@media (max-width: 560px) { .admin-page { width: calc(100% - 20px); padding-top: 16px; } .admin-panel { padding: 15px; } .admin-form { grid-template-columns: 1fr; } .admin-top { align-items: start; } }

@@ -1,0 +1,99 @@
+"use client";
+import { useCallback, useEffect, useState } from "react";
+
+const ROLE_LABEL = { admin: "Yönetici", editor: "Editör", reporter: "Muhabir", viewer: "Görüntüleyici" };
+const dateLabel = (value) => value ? new Date(Number(value) * 1000).toLocaleString("tr-TR", { dateStyle: "short", timeStyle: "short" }) : "—";
+
+export default function AdminUsersPage() {
+  const [data, setData] = useState({ users: [], roles: [], currentUserId: null });
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [form, setForm] = useState({ username: "", displayName: "", email: "", password: "", role: "viewer" });
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const response = await fetch("/api/admin/users", { cache: "no-store" });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || "Kullanıcılar yüklenemedi.");
+      setData(result);
+    } catch (e) { setError(e.message); }
+    finally { setLoading(false); }
+  }, []);
+
+  useEffect(() => { load(); }, [load]);
+
+  async function createUser(e) {
+    e.preventDefault();
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const response = await fetch("/api/admin/users", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || "Kullanıcı oluşturulamadı.");
+      setForm({ username: "", displayName: "", email: "", password: "", role: "viewer" });
+      setNotice("Kullanıcı oluşturuldu.");
+      await load();
+    } catch (e) { setError(e.message); }
+    finally { setBusy(false); }
+  }
+
+  async function updateUser(id, patch) {
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const response = await fetch("/api/admin/users", {
+        method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, ...patch }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || "Kullanıcı güncellenemedi.");
+      setNotice("Kullanıcı bilgileri güncellendi.");
+      await load();
+    } catch (e) { setError(e.message); }
+    finally { setBusy(false); }
+  }
+
+  return (
+    <main className="admin-page">
+      <header className="admin-top">
+        <a className="btn" href="/">← Haber ekranına dön</a>
+        <div><span className="admin-kicker">EL TURCO 24 / YÖNETİM</span><h1>Kullanıcı yönetimi</h1><p>Hesapları, rollerini ve erişim durumlarını buradan yönet.</p></div>
+        <button className="btn" onClick={load} disabled={loading}>Yenile</button>
+      </header>
+
+      {error && <div className="admin-alert error" role="alert">{error}</div>}
+      {notice && <div className="admin-alert success" role="status">{notice}</div>}
+
+      <section className="admin-panel">
+        <div className="admin-section-head"><div><h2>Yeni kullanıcı</h2><p>İlk şifre en az 12 karakter olmalı.</p></div></div>
+        <form className="admin-form" onSubmit={createUser}>
+          <label>Kullanıcı adı<input required minLength={3} maxLength={40} pattern="[A-Za-z0-9._-]+" autoComplete="off" value={form.username} onChange={e=>setForm({...form,username:e.target.value})} /></label>
+          <label>Ad soyad<input required maxLength={100} value={form.displayName} onChange={e=>setForm({...form,displayName:e.target.value})} /></label>
+          <label>E-posta <span className="admin-muted">(isteğe bağlı)</span><input type="email" maxLength={254} value={form.email} onChange={e=>setForm({...form,email:e.target.value})} /></label>
+          <label>İlk şifre<input required type="password" minLength={12} maxLength={1024} autoComplete="new-password" value={form.password} onChange={e=>setForm({...form,password:e.target.value})} /></label>
+          <label>Rol<select value={form.role} onChange={e=>setForm({...form,role:e.target.value})}>{data.roles.map(role=><option key={role.key} value={role.key}>{role.name}</option>)}</select></label>
+          <button className="btn primary" disabled={busy}>{busy ? "Kaydediliyor…" : "Kullanıcı oluştur"}</button>
+        </form>
+      </section>
+
+      <section className="admin-panel">
+        <div className="admin-section-head"><div><h2>Kayıtlı kullanıcılar</h2><p>{data.users.length} hesap · ortak haber havuzu</p></div></div>
+        {loading ? <p className="admin-muted">Yükleniyor…</p> : data.users.length === 0 ? <p className="admin-muted">Henüz kullanıcı yok.</p> : (
+          <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Kullanıcı</th><th>Rol</th><th>Durum</th><th>Son giriş</th><th>İşlem</th></tr></thead><tbody>
+            {data.users.map(user=><tr key={user.id}>
+              <td><strong>{user.display_name}</strong><small>@{user.username}{user.email ? " · "+user.email : ""}{user.id===data.currentUserId ? " · Sen" : ""}</small></td>
+              <td><select aria-label={user.username+" rolü"} value={user.role_key} disabled={busy} onChange={e=>updateUser(user.id,{role:e.target.value})}>{data.roles.map(role=><option key={role.key} value={role.key}>{role.name}</option>)}</select></td>
+              <td><span className={"admin-status "+(user.is_active?"active":"inactive")}>{user.is_active?"Aktif":"Pasif"}</span></td>
+              <td>{dateLabel(user.last_login_at)}</td>
+              <td><button className={"mini "+(user.is_active?"danger":"")} disabled={busy || (user.id===data.currentUserId && user.is_active)} onClick={()=>updateUser(user.id,{isActive:!user.is_active})}>{user.is_active?"Pasifleştir":"Etkinleştir"}</button></td>
+            </tr>)}
+          </tbody></table></div>
+        )}
+      </section>
+      <p className="admin-footnote">Güvenlik: Yetkiler sunucu tarafında denetlenir. Pasifleştirilen kullanıcının mevcut oturumları kapatılır; sistemde en az bir aktif yönetici korunur.</p>
+    </main>
+  );
+}
