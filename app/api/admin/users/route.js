@@ -108,3 +108,52 @@ export const PATCH = wrap(async (req) => {
     client.release();
   }
 });
+
+
+export const DELETE = wrap(async (req) => {
+  const auth = await actor(req, "users.manage");
+  if (auth.error) return auth.error;
+  const body = await req.json().catch(() => ({}));
+  const id = Number(body.id);
+  if (!Number.isSafeInteger(id) || id < 1) return json({ error: "Geçersiz kullanıcı." }, 400);
+  if (id === auth.user.id) return json({ error: "Kendi hesabını silemezsin." }, 409);
+
+  const client = await getPool().connect();
+  try {
+    await client.query("BEGIN");
+    await client.query("SELECT pg_advisory_xact_lock(72839103)");
+    const target = await client.query(
+      `SELECT u.id,u.is_active,r.key AS role_key
+         FROM users u JOIN roles r ON r.id=u.role_id
+        WHERE u.id=$1 FOR UPDATE`,
+      [id]
+    );
+    if (!target.rowCount) {
+      await client.query("ROLLBACK");
+      return json({ error: "Kullanıcı bulunamadı." }, 404);
+    }
+    const current = target.rows[0];
+    if (current.role_key === "admin" && current.is_active) {
+      const count = await client.query(
+        `SELECT COUNT(*)::int AS n FROM users u JOIN roles r ON r.id=u.role_id
+          WHERE r.key='admin' AND u.is_active=TRUE AND u.id<>$1`,
+        [id]
+      );
+      if (count.rows[0].n < 1) {
+        await client.query("ROLLBACK");
+        return json({ error: "Sistemde en az bir aktif yönetici kalmalı; bu kullanıcı silinemez." }, 409);
+      }
+    }
+    await client.query("DELETE FROM users WHERE id=$1", [id]);
+    await client.query("COMMIT");
+    return json({ ok: true });
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
+    if (error?.code === "23503") {
+      return json({ error: "Bu kullanıcı başka kayıtlarla ilişkili. Veri bütünlüğünü korumak için silinemedi; hesabı pasifleştirebilirsin." }, 409);
+    }
+    throw error;
+  } finally {
+    client.release();
+  }
+});

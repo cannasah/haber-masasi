@@ -337,6 +337,10 @@ input[type="text"], input[type="password"], input[type="search"], input:not([typ
 .login-card { width: min(380px, 100%); background: var(--surface); border-radius: 20px; padding: 28px; display: grid; gap: 14px; border: 1px solid var(--line); }
 .login-brand { display: grid; justify-items: center; gap: 6px; margin-bottom: 6px; }
 .login-brand h1 { font-size: 30px; font-weight: 800; letter-spacing: -0.03em; }
+.login-password-field, .admin-password-field { display: flex; align-items: stretch; gap: 8px; }
+.login-password-field input, .admin-password-field input { flex: 1; min-width: 0; }
+.password-toggle { flex: 0 0 auto; border: 1px solid var(--line-strong); border-radius: 9px; padding: 0 12px; background: var(--paper); color: var(--ink); font-size: 13px; font-weight: 700; }
+.password-toggle:hover { border-color: var(--brand); background: var(--brand-soft); }
 .brand-logo { display: block; width: auto; max-width: 220px; object-fit: contain; }
 .brand-mark { display: grid; place-items: center; width: 72px; height: 72px; border-radius: 20px; background: var(--brand); color: #fff; }
 
@@ -399,9 +403,42 @@ input[type="text"], input[type="password"], input[type="search"], input:not([typ
 .admin-status.active { background: var(--ok-soft); color: var(--ok); }
 .admin-status.inactive { background: var(--alert-soft); color: var(--alert); }
 .mini.danger { color: var(--alert); }
+.admin-user-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+.admin-password-field .mini { height: 42px; }
 .admin-alert { border-radius: 10px; padding: 12px 14px; font-size: 14px; font-weight: 600; }
 .admin-alert.error { background: var(--alert-soft); color: var(--alert); }
 .admin-alert.success { background: var(--ok-soft); color: var(--ok); }
 .admin-footnote { color: var(--muted); font-size: 13px; }
 @media (max-width: 850px) { .admin-form { grid-template-columns: repeat(2,minmax(0,1fr)); } .admin-top { grid-template-columns: 1fr auto; } .admin-top > div { grid-column: 1 / -1; grid-row: 1; } }
 @media (max-width: 560px) { .admin-page { width: calc(100% - 20px); padding-top: 16px; } .admin-panel { padding: 15px; } .admin-form { grid-template-columns: 1fr; } .admin-top { align-items: start; } }
+
+/* Password visibility control: familiar eye icon button */
+.password-toggle {
+  display: inline-grid;
+  place-items: center;
+  width: 42px;
+  min-width: 42px;
+  min-height: 42px;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
+  background: var(--paper);
+  color: var(--muted);
+  cursor: pointer;
+}
+.password-toggle:hover {
+  color: var(--brand-text);
+  border-color: var(--brand);
+  background: var(--brand-soft);
+}
+.admin-password-field .password-toggle { height: 42px; }
+
+
+/* Giriş ekranı marka görseli */
+.login-logo {
+  display: block;
+  width: 112px;
+  height: 112px;
+  object-fit: contain;
+  margin: 0 auto 4px;
+}
