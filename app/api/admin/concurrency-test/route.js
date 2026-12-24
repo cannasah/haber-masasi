@@ -39,16 +39,36 @@ export const POST = wrap(async (req) => {
       value.probeA === "written-by-request-A" &&
       value.probeB === "written-by-request-B";
 
+    const sourceUrl = "https://concurrency-test.invalid/" + randomUUID();
+    const created = await query(
+      "INSERT INTO sources(name,url,kind,category,country,created_at) VALUES($1,$2,'rss','ulusal','TR',$3) RETURNING id,xmin::text AS version",
+      ["Temporary concurrency probe", sourceUrl, now()]
+    );
+    const probe = created.rows[0];
+    let sameRecord;
+    try {
+      const update = (category) => query(
+        "UPDATE sources SET category=$1 WHERE id=$2 AND xmin::text=$3 RETURNING id",
+        [category, probe.id, probe.version]
+      );
+      const [a, b] = await Promise.all([update("yerel"), update("ulusal")]);
+      const affected = a.rowCount + b.rowCount;
+      sameRecord = { writesAccepted: affected, conflictsDetected: 2 - affected, passed: affected === 1 };
+    } finally {
+      await query("DELETE FROM sources WHERE id=$1", [probe.id]).catch(() => {});
+    }
+    const allPassed = passed && sameRecord.passed;
     return json({
-      passed,
-      test: "parallel-jsonb-merge",
-      writesCompleted: first.rowCount + second.rowCount,
-      bothFieldsPreserved: passed,
+      passed: allPassed,
+      tests: {
+        parallelJsonbMerge: { passed, writesCompleted: first.rowCount + second.rowCount, bothFieldsPreserved: passed },
+        sameRecordVersionConflict: sameRecord,
+      },
       elapsedMs: Date.now() - startedAt,
-      note: passed
-        ? "İki eşzamanlı farklı alan güncellemesi de korundu."
-        : "Eşzamanlı güncellemelerden en az biri kayboldu.",
-    }, passed ? 200 : 500);
+      note: allPassed
+        ? "Farklı alanlar korundu; aynı kayda gelen iki eski sürümlü yazmadan yalnızca biri kabul edildi."
+        : "Eşzamanlılık testlerinden en az biri başarısız oldu.",
+    }, allPassed ? 200 : 500);
   } finally {
     await query("DELETE FROM kv WHERE key=$1", [key]).catch(() => {});
   }
