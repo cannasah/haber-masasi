@@ -1,6 +1,7 @@
 import { query, kvGet, kvSet } from "@/lib/db";
 import { json, wrap } from "@/lib/api";
 import { LIVE, clamp } from "@/lib/live";
+import { authorize } from "@/lib/permissions";
 
 export const dynamic = "force-dynamic";
 
@@ -10,7 +11,9 @@ const DEFAULTS = {
 };
 
 // Seçili kaynaklar, favoriler ve panel düzeni. Tek kullanıcılı panel: telefonda da bilgisayarda da aynı kalır.
-export const GET = wrap(async () => {
+export const GET = wrap(async (req) => {
+  const auth = await authorize(req, "news.view");
+  if (auth.response) return auth.response;
   const saved = (await kvGet("prefs"))?.value || {};
   const prefs = { ...DEFAULTS, ...saved };
   const [src, str] = await Promise.all([query("SELECT id FROM sources"), query("SELECT id FROM streams")]);
@@ -23,6 +26,8 @@ export const GET = wrap(async () => {
 });
 
 export const PUT = wrap(async (req) => {
+  const auth = await authorize(req, "news.view");
+  if (auth.response) return auth.response;
   const b = await req.json().catch(() => ({}));
   const cur = { ...DEFAULTS, ...((await kvGet("prefs"))?.value || {}) };
   const ints = (a) => (Array.isArray(a) ? [...new Set(a.map(Number).filter(Number.isInteger))].slice(0, 1000) : null);
