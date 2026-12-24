@@ -1,9 +1,12 @@
 import { query, kvGet } from "@/lib/db";
 import { json, wrap } from "@/lib/api";
+import { authorize } from "@/lib/permissions";
 
 export const dynamic = "force-dynamic";
 
-export const GET = wrap(async () => {
+export const GET = wrap(async (req) => {
+  const auth = await authorize(req, "news.view");
+  if (auth.response) return auth.response;
   const [markets, weather, last, stats, xs] = await Promise.all([
     kvGet("markets"),
     kvGet("weather"),
