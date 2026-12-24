@@ -5,7 +5,7 @@ import { authConfigured, checkCredentials, createSession, COOKIE } from "@/lib/a
 export const dynamic = "force-dynamic";
 
 export const POST = wrap(async (req) => {
-  if (!authConfigured()) return json({ error: "ADMIN_USER ve ADMIN_PASS ortam değişkenleri ayarlanmamış." }, 503);
+  if (!authConfigured()) return json({ error: "ADMIN_USER, ADMIN_PASS ve en az 32 karakterlik SESSION_SECRET ayarlanmalı." }, 503);
   const body = await req.json().catch(() => ({}));
   const ip = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "bilinmiyor";
   const t = now();
