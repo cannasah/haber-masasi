@@ -115,9 +115,12 @@ function SourcesBody({ onAdded, topics, onManageTopics }) {
       onAdded(1);
     }
   };
-  const patch = async (id, body) => {
-    await send("PATCH", "/api/sources/" + id, body);
-    load();
+  const patch = async (row, body) => {
+    const r = await send("PATCH", "/api/sources/" + row.id, { ...body, version: row.version });
+    if (r.d?.conflict || r.status === 409) setErr(r.d.error || "Kayıt başka bir oturumda değiştirildi. Güncel liste yüklendi.");
+    else if (!r.ok) setErr(r.d.error || "Kaynak güncellenemedi.");
+    else setErr("");
+    await load();
   };
   const del = async (r) => {
     if (!confirm(`“${r.name}” silinsin mi? Haberleri de silinir.`)) return;
@@ -184,13 +187,13 @@ function SourcesBody({ onAdded, topics, onManageTopics }) {
               )}
             </div>
             <div className="src-ctl">
-              <select aria-label="Kategori" value={r.category} onChange={(e) => patch(r.id, { category: e.target.value })}>
+              <select aria-label="Kategori" value={r.category} onChange={(e) => patch(r, { category: e.target.value })}>
                 {CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
               </select>
-              <select aria-label="Ülke" value={r.country || "TR"} onChange={(e) => patch(r.id, { country: e.target.value })}>
+              <select aria-label="Ülke" value={r.country || "TR"} onChange={(e) => patch(r, { country: e.target.value })}>
                 {COUNTRIES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
               </select>
-              <select aria-label="Konu" value={r.topic || ""} onChange={(e) => patch(r.id, { topic: e.target.value })}>
+              <select aria-label="Konu" value={r.topic || ""} onChange={(e) => patch(r, { topic: e.target.value })}>
                 <option value="">Otomatik</option>
                 {topics.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
               </select>
