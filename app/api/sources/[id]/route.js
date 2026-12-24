@@ -36,7 +36,7 @@ export const PATCH = wrap(async (req, { params }) => {
   if (!Number.isSafeInteger(n) || n < 1) return json({ error: "Geçersiz kaynak" }, 400);
   const updated = await transaction(async (client) => {
     const result = await client.query(
-      "UPDATE sources SET " + sets.join(",") + " WHERE id=$" + (vals.length + 1) + " AND xmin::text=$" + (vals.length + 2) + " RETURNING id, xmin::text AS version",
+      "UPDATE sources SET " + sets.join(",") + ", version=version+1 WHERE id=$" + (vals.length + 1) + " AND version=$" + (vals.length + 2) + " RETURNING id, version::text AS version",
       [...vals, n, b.version]
     );
     if (!result.rowCount) {
