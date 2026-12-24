@@ -10,7 +10,7 @@ export const GET = wrap(async (req) => {
   const auth = await authorize(req, "sources.view");
   if (auth.response) return auth.response;
   const r = await query(
-    `SELECT s.id, s.name, s.url, s.kind, s.category, s.country, s.topic, s.last_ok, s.last_error,
+    `SELECT s.id, s.name, s.url, s.kind, s.category, s.country, s.topic, s.last_ok, s.last_error, s.xmin::text AS version,
             (SELECT COUNT(*)::int FROM items i WHERE i.source_id = s.id) AS n
      FROM sources s ORDER BY s.category, s.name`
   );
