@@ -1,9 +1,12 @@
 import { query, now } from "@/lib/db";
 import { json, wrap } from "@/lib/api";
+import { authorize } from "@/lib/permissions";
 
 export const dynamic = "force-dynamic";
 
 export const POST = wrap(async (req) => {
+  const auth = await authorize(req, "editorial.publish");
+  if (auth.response) return auth.response;
   const b = await req.json().catch(() => ({}));
   const ids = Array.isArray(b.ids) ? b.ids.map(Number).filter(Number.isInteger).slice(0, 500) : [];
   if (!ids.length) return json({ error: "ids gerekli" }, 400);
