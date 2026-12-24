@@ -5,6 +5,7 @@ import BrandMark from "@/components/BrandMark";
 export default function Login() {
   const [user, setUser] = useState("");
   const [pass, setPass] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -46,7 +47,7 @@ export default function Login() {
         </label>
         <label>
           <span>Şifre</span>
-          <input type="password" autoComplete="current-password" value={pass} onChange={(e) => setPass(e.target.value)} required />
+          <div className="login-password-field"><input type={showPassword ? "text" : "password"} autoComplete="current-password" value={pass} onChange={(e) => setPass(e.target.value)} required /><button type="button" className="password-toggle" aria-label={showPassword ? "Şifreyi gizle" : "Şifreyi göster"} aria-pressed={showPassword} onClick={() => setShowPassword((v) => !v)}>{showPassword ? "Gizle" : "Göster"}</button></div>
         </label>
         {err ? <p className="err" role="alert">{err}</p> : null}
         <button className="btn primary wide" disabled={busy}>{busy ? "Giriş yapılıyor…" : "Giriş yap"}</button>
