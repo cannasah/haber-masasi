@@ -38,7 +38,7 @@ export default function Login() {
       <form className="login-card" onSubmit={submit}>
         <div className="login-brand">
           <BrandMark size={64} className="big" />
-          <h1>Haber Masası</h1>
+          <h1>El Turco 24</h1>
         </div>
         <label>
           <span>Kullanıcı adı</span>

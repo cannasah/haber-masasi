@@ -5,7 +5,7 @@ export const dynamic = "force-dynamic";
 
 export const POST = wrap(async (req) => {
   const b = await req.json().catch(() => ({}));
-  const ids = Array.isArray(b.ids) ? b.ids.map(Number).filter(Number.isInteger).slice(0, 100) : [];
+  const ids = Array.isArray(b.ids) ? b.ids.map(Number).filter(Number.isInteger).slice(0, 500) : [];
   if (!ids.length) return json({ error: "ids gerekli" }, 400);
   const posted = Boolean(b.posted);
   const t = now();

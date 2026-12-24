@@ -1,0 +1,11 @@
+EL TURCO 24 - LOGO VE SITE SIMGESI
+
+Bu klasore (public) su dosyalari koy:
+
+  logo.png (veya logo.svg)   Giris ekraninda gorunen logo. Seffaf arka planli PNG onerilir.
+  favicon.png                Tarayici sekmesindeki kucuk simge. Kare, 192x192 veya 512x512 PNG.
+  favicon.ico                (istege bagli) Eski tarayicilar icin.
+  apple-touch-icon.png       (istege bagli) iPhone ana ekrani icin, 180x180 PNG.
+
+Dosyalar GitHub'da public klasorune yuklenince Vercel kendiliginden yeniden yayinlar.
+Yeni simge hemen gorunmezse sayfayi Ctrl+F5 ile yenile (tarayici onbellegi).

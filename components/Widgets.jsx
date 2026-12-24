@@ -1,4 +1,5 @@
 "use client";
+import { useEffect, useState } from "react";
 import Icon from "./Icon";
 import { fmtTime, nf0, nf2, pct, wmo } from "@/lib/format";
 
@@ -17,41 +18,77 @@ function Delta({ v }) {
   );
 }
 
-function Tick({ label, value, change }) {
+function Row({ label, value, change }) {
   return (
-    <div className="tick">
-      <span className="tick-l">{label}</span>
-      <span className="tick-v">{value}</span>
+    <li>
+      <span className="mk-l">{label}</span>
+      <span className="mk-v">{value}</span>
       <Delta v={change} />
-    </div>
+    </li>
   );
 }
 
-/** Masthead altındaki kur şeridi (telex bandı). */
-export function Markets({ m, nowSec }) {
-  if (!m) return <div className="tape tape-empty">Piyasa verisi bekleniyor…</div>;
+/** Sağ paneldeki piyasa göstergeleri. */
+export function MarketsPanel({ m, nowSec }) {
+  if (!m) return <section className="panel"><h2 className="panel-h">Piyasalar</h2><p className="muted small">Piyasa verisi bekleniyor…</p></section>;
   const stale = nowSec - m.updated > 20 * 60;
   return (
-    <div className="tape" role="group" aria-label="Piyasa göstergeleri">
-      <Tick label="USD/TRY" value={m.usdTry != null ? "₺" + nf2.format(m.usdTry) : "—"} change={m.change?.usdTry} />
-      <Tick label="EUR/TRY" value={m.eurTry != null ? "₺" + nf2.format(m.eurTry) : "—"} change={m.change?.eurTry} />
-      <Tick label="BTC/USD" value={m.btcUsd != null ? "$" + nf0.format(m.btcUsd) : "—"} change={m.change?.btcUsd} />
-      <Tick label="BTC/TRY" value={m.btcTry != null ? "₺" + nf0.format(m.btcTry) : "—"} change={m.change?.btcTry} />
-      <Tick label="GRAM ALTIN" value={m.gold?.gramTry != null ? "₺" + nf2.format(m.gold.gramTry) : "—"} change={m.gold?.chg} />
-      <Tick label="ONS ALTIN" value={m.gold ? "$" + nf2.format(m.gold.ozUsd) : "—"} change={m.gold?.chg} />
-      <Tick label="ONS GÜMÜŞ" value={m.silver ? "$" + nf2.format(m.silver.ozUsd) : "—"} change={m.silver?.chg} />
-      <Tick label="BIST 100" value={m.bist ? nf2.format(m.bist.value) : "—"} change={m.bist?.chg} />
-      <span className={"tape-meta" + (stale ? " stale" : "")} title={(m.fiatSource ? "Kur kaynağı: " + m.fiatSource + ". " : "") + "Altın, gümüş ve BIST 100 piyasa kapalıyken son kapanışı gösterir. Gram altın, ons fiyatından hesaplanır."}>
-        {stale && <Icon name="warn" size={13} />}
-        {stale ? "güncel değil · son " : "güncel · "}
-        {fmtTime(m.updated)}
-      </span>
-    </div>
+    <section className="panel" aria-label="Piyasa göstergeleri">
+      <h2 className="panel-h">
+        Piyasalar
+        <span className={"panel-time" + (stale ? " stale" : "")} title={(m.fiatSource ? "Kur kaynağı: " + m.fiatSource + ". " : "") + "Altın, gümüş ve BIST 100 piyasa kapalıyken son kapanışı gösterir. Gram altın, ons fiyatından hesaplanır."}>
+          {stale && <Icon name="warn" size={12} />} {stale ? "güncel değil · " : "güncel · "}{fmtTime(m.updated)}
+        </span>
+      </h2>
+      <ul className="mk-list">
+        <Row label="USD / TRY" value={m.usdTry != null ? "₺" + nf2.format(m.usdTry) : "—"} change={m.change?.usdTry} />
+        <Row label="EUR / TRY" value={m.eurTry != null ? "₺" + nf2.format(m.eurTry) : "—"} change={m.change?.eurTry} />
+        <Row label="Gram altın" value={m.gold?.gramTry != null ? "₺" + nf2.format(m.gold.gramTry) : "—"} change={m.gold?.chg} />
+        <Row label="Ons altın" value={m.gold ? "$" + nf2.format(m.gold.ozUsd) : "—"} change={m.gold?.chg} />
+        <Row label="Ons gümüş" value={m.silver ? "$" + nf2.format(m.silver.ozUsd) : "—"} change={m.silver?.chg} />
+        <Row label="BIST 100" value={m.bist ? nf2.format(m.bist.value) : "—"} change={m.bist?.chg} />
+        <Row label="BTC / USD" value={m.btcUsd != null ? "$" + nf0.format(m.btcUsd) : "—"} change={m.change?.btcUsd} />
+        <Row label="BTC / TRY" value={m.btcTry != null ? "₺" + nf0.format(m.btcTry) : "—"} change={m.change?.btcTry} />
+      </ul>
+    </section>
+  );
+}
+
+const ZONES = [
+  { tz: "Europe/Istanbul", name: "İstanbul", home: true },
+  { tz: "America/New_York", name: "New York" },
+  { tz: "Europe/London", name: "Londra" },
+  { tz: "Europe/Berlin", name: "Berlin" },
+];
+
+/** Dört şehrin saati; her birinin tarihi ayrı yazılır (saat dilimi farkıyla gün değişebilir). */
+export function ClocksPanel() {
+  const [t, setT] = useState(null);
+  useEffect(() => {
+    setT(new Date());
+    const id = setInterval(() => setT(new Date()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  return (
+    <section className="panel" aria-label="Dünya saatleri">
+      <h2 className="panel-h">Dünya saatleri</h2>
+      <ul className="clk-list">
+        {ZONES.map((z) => {
+          const f = (o) => (t ? new Intl.DateTimeFormat("tr-TR", { timeZone: z.tz, ...o }).format(t) : "");
+          return (
+            <li key={z.tz} className={z.home ? "home" : ""}>
+              <span className="clk-n">{z.name}<small>{t ? f({ weekday: "long", day: "numeric", month: "long" }) : ""}</small></span>
+              <span className="clk-t">{t ? f({ hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }) : "--:--:--"}</span>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
 
 export function WeatherPanel({ w, favCity, onFavCity }) {
-  if (!w) return <section className="panel"><h2 className="panel-h">Hava durumu</h2><p className="muted">Veri bekleniyor…</p></section>;
+  if (!w) return <section className="panel"><h2 className="panel-h">Hava durumu</h2><p className="muted small">Veri bekleniyor…</p></section>;
   const main = w.cities.find((c) => c.name === favCity) || w.cities[0];
   const rest = w.cities.filter((c) => c !== main);
   const cur = wmo(main.code, main.isDay);
@@ -95,28 +132,28 @@ export function WeatherPanel({ w, favCity, onFavCity }) {
         const list = rest.filter((c) => (grp === "TR" ? c.country === "TR" || !c.country : c.country && c.country !== "TR"));
         if (!list.length) return null;
         return (
-      <div key={grp} className="wx-grp">
-      <h3 className="wx-gh">{title}</h3>
-      <ul className="wx-cities">
-        {list.map((c) => {
-          const cw = wmo(c.code, c.isDay);
-          const today = c.daily[0];
-          return (
-            <li key={c.name}>
-              <span className="wx-n">
-                <button className="fav-btn" aria-pressed="false" aria-label={c.name + " şehrini favori yap"} title="Favori şehir yap" onClick={() => onFavCity(c.name)}>
-                  <Icon name="star" size={14} />
-                </button>
-                {c.name}
-              </span>
-              <Icon name={cw.icon} size={16} />
-              <span className="wx-t">{Math.round(c.temp)}°</span>
-              <span className="wx-hl2">{today ? `${Math.round(today.max)}° / ${Math.round(today.min)}°` : ""}</span>
-            </li>
-          );
-        })}
-      </ul>
-      </div>
+          <div key={grp} className="wx-grp">
+            <h3 className="wx-gh">{title}</h3>
+            <ul className="wx-cities">
+              {list.map((c) => {
+                const cw = wmo(c.code, c.isDay);
+                const today = c.daily[0];
+                return (
+                  <li key={c.name}>
+                    <span className="wx-n">
+                      <button className="fav-btn" aria-pressed="false" aria-label={c.name + " şehrini favori yap"} title="Favori şehir yap" onClick={() => onFavCity(c.name)}>
+                        <Icon name="star" size={14} />
+                      </button>
+                      {c.name}
+                    </span>
+                    <Icon name={cw.icon} size={16} />
+                    <span className="wx-t">{Math.round(c.temp)}°</span>
+                    <span className="wx-hl2">{today ? `${Math.round(today.max)}° / ${Math.round(today.min)}°` : ""}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
         );
       })}
     </section>

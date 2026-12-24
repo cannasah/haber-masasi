@@ -1,5 +1,5 @@
 {
-  "name": "haber-masasi",
+  "name": "el-turco-24",
   "version": "1.0.0",
   "private": true,
   "scripts": {
@@ -16,7 +16,7 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
-  "description": "Haber Masası: RSS ve X kaynaklarından yerel/ulusal/dünya haberlerini toplayan kişisel haber paneli",
+  "description": "El Turco 24: RSS ve X kaynaklarından yerel/ulusal haberleri, canlı yayınları ve piyasaları tek ekranda toplayan haber paneli",
   "engines": {
     "node": ">=20"
   }

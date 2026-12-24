@@ -1,4 +1,4 @@
-# Haber Masası
+# El Turco 24
 
 Yerel ve ulusal haberleri (RSS ve X hesaplarından) tek masada toplayan kişisel haber paneli.
 Next.js + Postgres. GitHub'a yükleyip Vercel'de yayınlamak için hazırlandı.
@@ -12,34 +12,38 @@ fotoğraf büyütme · anahtar kelime uyarısı · USD/EUR/BTC göstergeleri · 
 
 ## 0. Neler var (güncel)
 
-- **Header:** logo + dünya saatleri (New York, Londra, Berlin, İstanbul; her birinin tarihi ayrı) + kur şeridi: USD/EUR, BTC, **gram/ons altın, ons gümüş, BIST 100**.
-- **Canlı yayın paneli (solda):** 1-4 YouTube yayını alt alta. Header'daki TV simgesiyle açılır/kapanır.
-- **X paneli (sağda):** X hesaplarının zaman akışı, ayrıca «Telefon penceresinde aç». Header'daki X simgesiyle açılır/kapanır.
-- **X sekmesi:** X kaynaklarının gönderileri haber sitelerinden ayrı, kendi sekmesinde görünür.
-- **Kendi konuların:** «Konu ekle» ile oluştur, kaynağa sabitle ya da anahtar kelime ver.
+**Yerleşim:** solda canlı yayın alanı, ortada haber akışı, sağda paneller (Piyasalar, Dünya saatleri, Hava durumu). Üstteki ince çubukta yalnızca araç düğmeleri vardır (ortalı).
+
+- **Canlı yayın (solda):** «Canlı yayın» düğmesiyle açılır/kapanır. 1-6 ekran, 1-3 sütun (varsayılan 4 ekran, 2 sütun yan yana). **Genişlik:** panelin sağ kenarındaki çubuğu sürükle, ya da panelin üstündeki «Genişlik» kutusuna rakam (px) yaz; klavyede çubuğa odaklanıp sağ/sol ok tuşları da çalışır. «Ekran» ve «Sütun» de rakamla girilir, «Sıfırla» varsayılana döner.
+- **Ses düğmeleri videonun dışındadır:** her ekranın altında ses aç/kapat, ses çubuğu, yayını durdur (kaynak tasarrufu) ve yeni sekmede aç düğmeleri bulunur. Yayınlar sessiz başlar (tarayıcılar sesli otomatik oynatmayı engeller). Ses kontrolü YouTube yayınlarında çalışır; başka sitelerin gömme adreslerinde oynatıcının kendi düğmelerini kullan.
+- **Piyasalar (sağda):** USD/TRY, EUR/TRY, gram/ons altın, ons gümüş, BIST 100, BTC.
+- **Dünya saatleri (sağda):** İstanbul, New York, Londra, Berlin; her birinin tarihi ayrı yazılır.
+- **Hava durumu (sağda):** Türkiye ve yurt dışı şehirler (New York, Londra, Berlin, Paris, Moskova, Dubai, Tokyo). ★ ile favori şehri seçersin.
+- **Güncelleme yalnızca üst çubuktadır:** «Güncelle» düğmesi son çekme saatini gösterir; hatalı kaynak varsa «Kaynaklar» düğmesinde kırmızı sayı çıkar.
+- **X sekmesi:** X kaynaklarının gönderileri haber sitelerinden ayrı, kendi sekmesinde görünür. Üst çubuktaki **X** düğmesi x.com'u telefon boyutunda ayrı bir pencerede açar (X, kendi sitesinin başka sayfaya gömülmesine izin vermediği için paneli kaldırdık).
+- **Kendi konuların:** «Konu ekle» ile oluştur, bir kaynağa sabitle ya da anahtar kelime ver.
 - **Kaynak adına tıkla:** o kaynağın tüm haberleri açılır.
-- **Hava durumu:** Türkiye ve yurt dışı şehirler (New York, Londra, Berlin, Paris, Moskova, Dubai, Tokyo).
 - **Giriş:** her yeni sekme/pencerede ve tarayıcı kapanıp açılınca şifre sorulur.
 
-### Logo
-Logonu `public/logo.png` (ya da `public/logo.svg`) adıyla koy. Header'da «Haber Masası» yazısının soluna ve giriş ekranına gelir. Header mavi olduğu için beyaz/açık renkli, şeffaf arka planlı bir logo en iyi görünür.
+### Logo ve site simgesi (favicon)
+- **Giriş ekranı logosu:** `public/logo.png` (ya da `public/logo.svg`). Yoksa varsayılan işaret görünür.
+- **Sekme simgesi:** `public/favicon.png` dosyasını koy (192×192 ya da 512×512 PNG, kare). İsteğe bağlı olarak `public/favicon.ico` ve iPhone ana ekranı için `public/apple-touch-icon.png` (180×180) da koyabilirsin. Kod bu adları zaten kullanıyor; dosyayı GitHub'da `public` klasörüne yüklemen yeterli. Eski simge görünmeye devam ederse sayfayı Ctrl+F5 ile yenile (tarayıcı önbelleği).
 
 ### Oturum süresi
 Şifre her yeni sekmede ve tarayıcı kapandıktan sonra yeniden istenir. Ayrıca panel 30 dakika hiç kullanılmazsa (sekme açık olsa bile, bilgisayar uyursa) oturum kapanır. Süreyi Vercel'de `SESSION_IDLE_MIN` ile değiştirebilirsin (dakika).
 
-### Canlı yayınlar
-Üstte TV simgesine tıkla, «Yayınlar» ile bir YouTube linki ekle:
+### Canlı yayınlar nasıl eklenir
+Üstte «Canlı yayın» → «Yayınlar» ile bir YouTube linki ekle:
 - `youtube.com/@kanaladi` ya da `youtube.com/channel/UC…` (kanal adresi): yayın yeniden başlasa bile o kanalın **güncel** canlı yayını açılır. Tercih edilen budur.
 - `watch?v=…`, `youtu.be/…`, `/live/…` (video linki): yayın bitince çalışmaz.
 - Başka bir sitenin https gömme (embed) adresi de eklenebilir.
-Her ekranın üstündeki listeden hangi yayının oynayacağını seçersin, ekran sayısı 1-4 arasındadır. Bazı kanallar yayınını başka sitelere gömmeye izin vermez, o zaman «yeni sekmede aç» düğmesini kullan. Yayınlar sessiz başlar (tarayıcılar sesli otomatik oynatmayı engeller).
-
-### X paneli hakkında
-X, kendi sitesinin başka bir sayfanın içine gömülmesine izin vermiyor. Bu yüzden panelde X'in resmi «gömülü zaman akışı» gösterilir; tam mobil deneyim için «Telefon penceresinde aç» düğmesi x.com'u telefon boyutunda ayrı bir pencerede açar. Zaman akışı reklam engelleyiciyle ya da X'e giriş yapmadan görünmeyebilir.
-**X sekmesinin** dolması için ayrıca bölüm 4'teki API anahtarı (ya da RSS köprüsü) gerekir; panel gömme ise anahtarsız çalışır.
+Her ekranın üstündeki listeden o ekranda hangi yayının oynayacağını seçersin. Bazı kanallar yayınını başka sitelere gömmeye izin vermez, o zaman «yeni sekmede aç» düğmesini kullan.
 
 ### Altın, gümüş, BIST 100
-Yahoo Finance'in resmi olmayan, anahtarsız grafik ucundan alınır (ons altın = GC=F, ons gümüş = SI=F, BIST 100 = XU100.IS). Gram altın, ons fiyatı ve USD/TRY'den hesaplanır, Kapalıçarşı fiyatından biraz farklı olabilir. Piyasa kapalıyken son kapanış görünür. Yahoo bir gün engellerse altın için yedek (PAX Gold) devreye girer, gümüş ve BIST için «—» görünür; hata detayı Vercel loglarındadır.
+Yahoo Finance'in resmi olmayan, anahtarsız grafik ucundan alınır (ons altın = GC=F, ons gümüş = SI=F, BIST 100 = XU100.IS). Gram altın, ons fiyatı ve USD/TRY'den hesaplanır, Kapalıçarşı fiyatından biraz farklı olabilir. Piyasa kapalıyken son kapanış görünür. Yahoo bir gün engellerse altın için yedek (PAX Gold) devreye girer, gümüş ve BIST için «—» görünür.
+
+### Hız notları
+Panel sekmesi arka plandayken (gizliyken) kendini yenilemeyi durdurur ve sekmeye dönünce hemen yeniler. Pencereler (kaynaklar, konular, yayınlar…) yalnızca açıldığında yüklenir. Kullanmadığın yayın ekranını «durdur» ile kapatırsan o yayın ağ ve işlemci harcamaz. Bir haber kümesinde en fazla 12 kaynak ayrıntılı gösterilir, kalanı sayı olarak yazılır. Aramalar ve «Uyarılı» filtresi en yeni 3000 eşleşmeyi tarar.
 
 ## 1. Yayınlama (yaklaşık 15 dakika)
 
@@ -79,7 +83,7 @@ Vercel sunucusuz çalışır, arka planda sürekli açık bir program yoktur. Bu
 3. **Vercel Cron:** `vercel.json`'da günde bir kez çalışacak şekilde ayarlı. Vercel'in ücretsiz (Hobby) planı günde birden sık cron'a izin vermez, sık yazarsan dağıtım hata verir. Ücretli (Pro) plandaysan `vercel.json` içindeki `0 5 * * *` yerine `*/5 * * * *` yazabilirsin, o zaman 2. adıma gerek kalmaz.
 
 ### Güncelleme (kod değişince)
-Her güncellemede sana yalnızca **değişen dosyaların** bulunduğu küçük bir paket (`haber-masasi-guncelleme.zip`) da veriyorum; içindeki `GUNCELLEME_NOTLARI.txt` hangi dosyanın yeni, hangisinin üstüne yazılacağını söyler. Dosyaları GitHub'daki depoya aynı adlarla yükleyip değiştir (**Add file → Upload files**), Vercel kendiliğinden yeniden yayınlar. Veritabanı kendini günceller:
+Her güncellemede sana yalnızca **değişen dosyaların** bulunduğu küçük bir paket (`el-turco-24-guncelleme.zip`) da veriyorum; içindeki `GUNCELLEME_NOTLARI.txt` hangi dosyanın yeni, hangisinin üstüne yazılacağını söyler. Dosyaları GitHub'daki depoya aynı adlarla yükleyip değiştir (**Add file → Upload files**), Vercel kendiliğinden yeniden yayınlar. Veritabanı kendini günceller:
 eski sürümdeki «Dünya» kaynakları Ulusal'a taşınır ve ülkeleri atanır, kaynaklarının hiçbiri silinmez.
 
 ## 3. Haber sınırı ve haftalık silme

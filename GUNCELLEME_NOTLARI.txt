@@ -1,50 +1,39 @@
-HABER MASASI - GUNCELLEME PAKETI
+EL TURCO 24 - GUNCELLEME PAKETI
 
-Bu paketin icindeki dosyalari GitHub'daki deponuza AYNI KLASOR YOLUYLA yukleyin (Add file > Upload files).
-Zip'i acin, icindeki klasorleri (app, components, lib, public ...) ve dosyalari birlikte surukleyip birakin; GitHub klasor yapisini korur.
-Vercel kendiliginden yeniden yayinlar. Veritabani otomatik guncellenir (yeni tablolar kendiliginden olusur).
+1) Bu zip'i acin. Icindeki klasorleri ve dosyalari (app, components, lib, public ...) GitHub deponuza AYNI YOLLARLA yukleyin:
+   depo sayfasi > Add file > Upload files > dosyalari/klasorleri surukleyip birakin > Commit.
+2) Asagidaki SILINECEK dosyalari GitHub'da tek tek silin (dosyayi acin > cop kutusu simgesi > Commit). Silmezseniz derleme bozulmaz ama gereksiz kalir.
+3) Vercel kendiliginden yeniden yayinlar. Veritabani otomatik guncellenir.
 
 YENI DOSYALAR (ekleyin):
-  + app/api/streams/[id]/route.js
-  + app/api/streams/route.js
-  + app/api/topics/[id]/route.js
-  + app/api/topics/route.js
-  + components/BrandMark.jsx
-  + components/LivePanel.jsx
-  + components/WorldClocks.jsx
-  + components/XPanel.jsx
-  + lib/streams.js
-  + lib/topics.js
-  + public/logo-nasil-eklenir.txt
+  + lib/live.js
+  + public/ikonlar-nasil-eklenir.txt
 
 DEGISEN DOSYALAR (ustune yazin):
-  ~ .env.example
   ~ README.md
+  ~ app/api/items/posted/route.js
   ~ app/api/items/route.js
-  ~ app/api/login/route.js
   ~ app/api/prefs/route.js
-  ~ app/api/sources/[id]/route.js
-  ~ app/api/sources/route.js
-  ~ app/api/widgets/route.js
   ~ app/globals.css
-  ~ app/icon.svg
+  ~ app/layout.jsx
   ~ app/login/page.jsx
   ~ components/Desk.jsx
-  ~ components/Dialogs.jsx
   ~ components/Feed.jsx
   ~ components/Icon.jsx
+  ~ components/LivePanel.jsx
   ~ components/Widgets.jsx
-  ~ lib/auth.js
-  ~ lib/config.js
   ~ lib/db.js
-  ~ lib/feeds.js
-  ~ lib/markets.js
-  ~ lib/refresh.js
   ~ lib/text.js
   ~ middleware.js
+  ~ package.json
 
-SILINECEK DOSYA: yok
+SILINECEK DOSYALAR:
+  - app/icon.svg
+  - components/WorldClocks.jsx
+  - components/XPanel.jsx
+  - public/logo-nasil-eklenir.txt
 
-Yeni bagimlilik yok: package.json degismedi, npm install gerekmez.
-Logo icin: public/logo.png dosyasini kendi logonla ekle (public/logo-nasil-eklenir.txt'ye bak).
-Vercel'de yeni ortam degiskeni zorunlu degil. Istege bagli: SESSION_IDLE_MIN (varsayilan 30).
+Yeni bagimlilik yok: package.json'da sadece ad/aciklama degisti, npm install gerekmez.
+Site simgesi icin: public/favicon.png dosyasini kendiniz ekleyin (public/ikonlar-nasil-eklenir.txt'ye bakin).
+Giris ekrani logosu icin: public/logo.png.
+Yeni ortam degiskeni zorunlu degil (istege bagli: SESSION_IDLE_MIN).

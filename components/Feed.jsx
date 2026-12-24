@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { memo, useState } from "react";
 import Icon from "./Icon";
 import { ago, fmtDay, fmtTime } from "@/lib/format";
 
@@ -43,7 +43,7 @@ export function Stamp({ on, at, just, onToggle }) {
   );
 }
 
-export function Card({ it, topicName, catName, countryName, isNew, showDay, onToggle, onImage, justId, fav, favNames, onFav, onSource }) {
+function CardView({ it, handlers, topicName, catName, countryName, isNew, showDay, just, fav, favNames }) {
   const [open, setOpen] = useState(false);
   const img = safe(it.image);
   const posted = Boolean(it.posted_at);
@@ -60,13 +60,13 @@ export function Card({ it, topicName, catName, countryName, isNew, showDay, onTo
           <span className={"tag cat-" + it.category}>{catName}</span>
           {countryName ? <span className="tag country">{countryName}</span> : null}
           <span className="tag">{topicName}</span>
-          <button className="c-src" onClick={onSource} title="Bu kaynağın tüm haberlerini göster">{it.source}</button>
+          <button className="c-src" onClick={() => handlers.viewSource(it)} title="Bu kaynağın tüm haberlerini göster">{it.source}</button>
           <button
             className={"fav-btn" + (fav ? " on" : "")}
             aria-pressed={fav}
             aria-label={fav ? `${it.source} favori kaynaklardan çıkar` : `${it.source} kaynağını favorile`}
-            title={fav ? "Favori kaynak: " + favNames.join(", ") : "Kaynağı favorile"}
-            onClick={onFav}
+            title={fav ? "Favori kaynak: " + favNames : "Kaynağı favorile"}
+            onClick={() => handlers.favSource(it)}
           >
             <Icon name="star" size={16} fill={fav ? "currentColor" : "none"} />
           </button>
@@ -91,9 +91,9 @@ export function Card({ it, topicName, catName, countryName, isNew, showDay, onTo
               <Icon name="external" size={14} /> Haberi aç
             </a>
           )}
-          {it.others?.length > 0 && (
+          {(it.others?.length > 0) && (
             <button className="mini" aria-expanded={open} onClick={() => setOpen(!open)}>
-              <Icon name="layers" size={14} /> +{it.others.length} kaynak
+              <Icon name="layers" size={14} /> +{it.others.length + (it.extra || 0)} kaynak
             </button>
           )}
         </div>
@@ -106,13 +106,14 @@ export function Card({ it, topicName, catName, countryName, isNew, showDay, onTo
                 </a>
               </li>
             ))}
+            {it.extra > 0 && <li className="muted">ve {it.extra} kaynak daha</li>}
           </ul>
         )}
       </div>
 
       {img ? (
-        <button className="c-media" onClick={onImage} aria-label={"Fotoğrafı büyüt: " + it.title}>
-          <img src={img} alt="" loading="lazy" referrerPolicy="no-referrer"
+        <button className="c-media" onClick={() => handlers.openImage(it)} aria-label={"Fotoğrafı büyüt: " + it.title}>
+          <img src={img} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer"
             onError={(e) => { e.currentTarget.closest("button").classList.add("broken"); e.currentTarget.remove(); }} />
           <span className="c-zoom"><Icon name="expand" size={16} /></span>
         </button>
@@ -120,7 +121,9 @@ export function Card({ it, topicName, catName, countryName, isNew, showDay, onTo
         <div className="c-media empty" aria-hidden="true"><Icon name="image" size={22} /></div>
       )}
 
-      <Stamp on={posted} at={it.posted_at} just={justId === it.id} onToggle={onToggle} />
+      <Stamp on={posted} at={it.posted_at} just={just} onToggle={() => handlers.togglePosted(it)} />
     </article>
   );
 }
+
+export const Card = memo(CardView);

@@ -1,19 +1,116 @@
 "use client";
+import { useEffect, useRef, useState } from "react";
 import Icon from "./Icon";
+import { LIVE, clamp, embedSrc, isYt, openUrl, sendYt } from "@/lib/live";
 
-export function embedSrc(s) {
-  const q = "autoplay=1&mute=1&playsinline=1&rel=0";
-  if (s.kind === "video") return `https://www.youtube-nocookie.com/embed/${s.ref}?${q}`;
-  if (s.kind === "channel") return `https://www.youtube-nocookie.com/embed/live_stream?channel=${s.ref}&${q}`;
-  return s.ref;
+/** Tek yayın ekranı: video, ses ve güç düğmeleri video alanının DIŞINDADIR. */
+function Tile({ i, s, streams, onPick, origin }) {
+  const frame = useRef(null);
+  const [muted, setMuted] = useState(true); // tarayıcılar sesli otomatik oynatmaya izin vermez: sessiz başlar
+  const [vol, setVol] = useState(100);
+  const [off, setOff] = useState(false);
+  const yt = isYt(s);
+
+  useEffect(() => {
+    setMuted(true);
+    setVol(100);
+    setOff(false);
+  }, [s?.id]);
+
+  const toggleMute = () => {
+    if (muted) {
+      sendYt(frame.current, "unMute");
+      sendYt(frame.current, "setVolume", [vol || 100]);
+      if (!vol) setVol(100);
+    } else sendYt(frame.current, "mute");
+    setMuted(!muted);
+  };
+  const changeVol = (v) => {
+    setVol(v);
+    sendYt(frame.current, "setVolume", [v]);
+    if (v > 0 && muted) {
+      sendYt(frame.current, "unMute");
+      setMuted(false);
+    } else if (v === 0 && !muted) {
+      sendYt(frame.current, "mute");
+      setMuted(true);
+    }
+  };
+
+  return (
+    <div className="tile">
+      <select aria-label={`Ekran ${i + 1} yayını`} value={s ? s.id : ""} onChange={(e) => onPick(i, e.target.value)}>
+        <option value="">— yayın seç —</option>
+        {streams.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+      </select>
+      <div className="tile-view">
+        {s && !off ? (
+          <iframe
+            ref={frame}
+            key={s.id + ":" + i}
+            src={embedSrc(s, origin)}
+            title={s.name}
+            loading="lazy"
+            allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+            allowFullScreen
+            referrerPolicy="strict-origin-when-cross-origin"
+            onLoad={() => sendYt(frame.current, "mute")}
+          />
+        ) : (
+          <div className="tile-empty">
+            <Icon name={s ? "power" : "tv"} size={26} />
+            <span>{s ? "Yayın durduruldu" : "Yayın seç"}</span>
+          </div>
+        )}
+      </div>
+      <div className="tile-ctl">
+        <button className={"ibtn-s" + (!muted && yt && !off ? " on" : "")} onClick={toggleMute} disabled={!s || off || !yt}
+          aria-pressed={!muted} aria-label={muted ? "Sesi aç" : "Sesi kapat"}
+          title={yt ? (muted ? "Sesi aç" : "Sesi kapat") : "Bu yayının sesi buradan yönetilemez"}>
+          <Icon name={muted ? "volume-x" : "volume-2"} size={18} />
+        </button>
+        <input className="vol" type="range" min="0" max="100" step="5" value={muted ? 0 : vol} disabled={!s || off || !yt}
+          onChange={(e) => changeVol(Number(e.target.value))} aria-label="Ses düzeyi" />
+        <button className="ibtn-s" onClick={() => setOff(!off)} disabled={!s} aria-pressed={off}
+          aria-label={off ? "Yayını başlat" : "Yayını durdur"} title={off ? "Yayını başlat" : "Yayını durdur (veri ve işlemci tasarrufu)"}>
+          <Icon name={off ? "play" : "power"} size={17} />
+        </button>
+        {s ? (
+          <a className="ibtn-s" href={openUrl(s)} target="_blank" rel="noopener noreferrer" aria-label="Yayını yeni sekmede aç" title="Yeni sekmede aç">
+            <Icon name="external" size={16} />
+          </a>
+        ) : <span className="ibtn-s ghost" />}
+      </div>
+    </div>
+  );
 }
-const openUrl = (s) =>
-  s.kind === "video" ? `https://www.youtube.com/watch?v=${s.ref}` : s.kind === "channel" ? `https://www.youtube.com/channel/${s.ref}/live` : s.ref;
 
-/** Haber akışının solundaki canlı yayın ekranları (1-4 adet, alt alta). */
-export default function LivePanel({ P, streams, savePrefs, onManage }) {
-  const count = Math.min(4, Math.max(1, P.liveCount || 2));
-  const slots = [0, 1, 2, 3].map((i) => P.liveSlots?.[i] ?? null);
+function Num({ label, value, min, max, step = 1, suffix, placeholder, onCommit }) {
+  const [v, setV] = useState(value ?? "");
+  useEffect(() => setV(value ?? ""), [value]);
+  const commit = () => {
+    if (v === "" || Number.isNaN(Number(v))) return setV(value ?? "");
+    const n = clamp(Math.round(Number(v)), min, max);
+    setV(n);
+    if (n !== value) onCommit(n);
+  };
+  return (
+    <label className="num">
+      <span>{label}</span>
+      <input type="number" inputMode="numeric" min={min} max={max} step={step} value={v} placeholder={placeholder}
+        onChange={(e) => setV(e.target.value)} onBlur={commit} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
+      {suffix && <em>{suffix}</em>}
+    </label>
+  );
+}
+
+/** Haber akışının solundaki canlı yayın alanı: 1-6 ekran, 1-3 sütun, genişlik sürüklenerek ya da rakamla ayarlanır. */
+export default function LivePanel({ P, streams, savePrefs, onManage, effectiveWidth }) {
+  const [origin, setOrigin] = useState("");
+  useEffect(() => setOrigin(window.location.origin), []);
+  const count = clamp(P.liveCount || LIVE.defaultTiles, 1, LIVE.maxTiles);
+  const cols = clamp(P.liveCols || LIVE.defaultCols, 1, LIVE.maxCols);
+  const slots = Array.from({ length: LIVE.maxTiles }, (_, i) => P.liveSlots?.[i] ?? null);
   const byId = new Map(streams.map((s) => [s.id, s]));
   const pick = (i, v) => {
     const next = [...slots];
@@ -24,47 +121,25 @@ export default function LivePanel({ P, streams, savePrefs, onManage }) {
     <section className="panel live" aria-label="Canlı yayın">
       <div className="rail-h">
         <h2 className="panel-h">Canlı yayın</h2>
-        <div className="seg sm" role="radiogroup" aria-label="Ekran sayısı">
-          {[1, 2, 3, 4].map((n) => (
-            <button key={n} role="radio" aria-checked={count === n} className={count === n ? "on" : ""} onClick={() => savePrefs({ liveCount: n })}>{n}</button>
-          ))}
-        </div>
         <button className="mini" onClick={onManage}><Icon name="plus" size={14} /> Yayınlar</button>
         <button className="ibtn-s" onClick={() => savePrefs({ showLive: false })} aria-label="Canlı yayın panelini kapat"><Icon name="x" size={16} /></button>
+      </div>
+      <div className="live-set" role="group" aria-label="Canlı yayın ayarları">
+        <Num label="Ekran" value={count} min={1} max={LIVE.maxTiles} onCommit={(n) => savePrefs({ liveCount: n })} />
+        <Num label="Sütun" value={cols} min={1} max={LIVE.maxCols} onCommit={(n) => savePrefs({ liveCols: n })} />
+        <Num label="Genişlik" value={P.liveWidth || ""} min={LIVE.minW} max={LIVE.maxW} step={10} suffix="px"
+          placeholder={effectiveWidth ? String(effectiveWidth) : "otomatik"} onCommit={(n) => savePrefs({ liveWidth: n })} />
+        <button className="mini" onClick={() => savePrefs({ liveWidth: 0, liveCols: LIVE.defaultCols, liveCount: LIVE.defaultTiles })} title="Boyutları varsayılana döndür">Sıfırla</button>
       </div>
       {streams.length === 0 && (
         <p className="muted small">Henüz yayın yok. «Yayınlar» düğmesinden bir YouTube canlı yayın linki ya da kanal adresi ekle.</p>
       )}
-      {Array.from({ length: count }).map((_, i) => {
-        const s = byId.get(slots[i]);
-        return (
-          <div className="tile" key={i}>
-            <div className="tile-bar">
-              <select aria-label={`Ekran ${i + 1} yayını`} value={s ? s.id : ""} onChange={(e) => pick(i, e.target.value)}>
-                <option value="">— yayın seç —</option>
-                {streams.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-              </select>
-              {s && <a className="ibtn-s" href={openUrl(s)} target="_blank" rel="noopener noreferrer" aria-label="Yayını yeni sekmede aç" title="Yeni sekmede aç"><Icon name="external" size={15} /></a>}
-            </div>
-            <div className="tile-view">
-              {s ? (
-                <iframe
-                  key={s.id + ":" + i}
-                  src={embedSrc(s)}
-                  title={s.name}
-                  loading="lazy"
-                  allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-                  allowFullScreen
-                  referrerPolicy="strict-origin-when-cross-origin"
-                />
-              ) : (
-                <div className="tile-empty"><Icon name="tv" size={26} /><span>Yayın seç</span></div>
-              )}
-            </div>
-          </div>
-        );
-      })}
-      <p className="muted small">Yayınlar sessiz başlar; sesi oynatıcıdan açabilirsin. Bazı kanallar yayınını sitelere gömmeye izin vermez, o zaman «yeni sekmede aç» düğmesini kullan.</p>
+      <div className="tiles" style={{ "--cols": cols }}>
+        {Array.from({ length: count }).map((_, i) => (
+          <Tile key={i} i={i} s={byId.get(slots[i])} streams={streams} onPick={pick} origin={origin} />
+        ))}
+      </div>
+      <p className="muted small">Genişliği panelin sağ kenarındaki çubuğu sürükleyerek de değiştirebilirsin. Yayınlar sessiz başlar; ses düğmesi videonun altındadır.</p>
     </section>
   );
 }

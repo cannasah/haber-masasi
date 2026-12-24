@@ -5,6 +5,10 @@ import { CATEGORY_IDS, COUNTRY_IDS } from "@/lib/config";
 
 export const dynamic = "force-dynamic";
 
+// fold() ile aynı mantık: Türkçe harfleri ASCII'ye indirir ve küçültür
+const SQL_FOLD = "lower(translate(i.title || ' ' || COALESCE(i.summary, ''), 'İIÇĞÖŞÜÂÎÛçğıöşüâîû', 'iicgosuaiucgiosuaiu'))";
+const likeArg = (t) => "%" + t.replace(/[\\%_]/g, (c) => "\\" + c) + "%";
+
 export const GET = wrap(async (req) => {
   const sp = new URL(req.url).searchParams;
   const cat = sp.get("cat") || "";
@@ -54,10 +58,27 @@ export const GET = wrap(async (req) => {
     lp.push(topic);
     where.push(`i.topic = $${lp.length}`);
   }
+  const alertsR = await query("SELECT keyword FROM alerts");
+  const kws0 = alertsR.rows.map((r) => [r.keyword, fold(r.keyword)]);
+  const terms = q ? q.split(/\s+/) : [];
+  for (const t of terms) {
+    lp.push(likeArg(t));
+    where.push(`${SQL_FOLD} LIKE $${lp.length} ESCAPE '\\'`);
+  }
+  if (onlyAlerts) {
+    if (!kws0.length) where.push("FALSE");
+    else {
+      const ors = kws0.map(([, f]) => {
+        lp.push(likeArg(f));
+        return `${SQL_FOLD} LIKE $${lp.length} ESCAPE '\\'`;
+      });
+      where.push("(" + ors.join(" OR ") + ")");
+    }
+  }
   const W = where.length ? "WHERE " + where.join(" AND ") : "";
-  const windowSize = q || onlyAlerts ? 8000 : 3000;
+  const windowSize = q || onlyAlerts ? 3000 : 1500; // en yeni eşleşmeler
 
-  const [rowsR, countsR, alertsR] = await Promise.all([
+  const [rowsR, countsR] = await Promise.all([
     query(
       `SELECT i.id,i.title,i.link,i.summary,i.image,i.topic,i.published,i.fetched,i.posted_at,
               s.id AS source_id, s.name AS source, s.kind, s.category, s.country
@@ -70,11 +91,9 @@ export const GET = wrap(async (req) => {
        FROM items i JOIN sources s ON s.id=i.source_id ${baseW} GROUP BY 1,2,3,4`,
       params
     ),
-    query("SELECT keyword FROM alerts"),
   ]);
 
-  const kws = alertsR.rows.map((r) => [r.keyword, fold(r.keyword)]);
-  const terms = q ? q.split(/\s+/) : [];
+  const kws = kws0;
   let rows = [];
   for (const r of rowsR.rows) {
     const text = fold(r.title + " " + r.summary);
@@ -84,13 +103,12 @@ export const GET = wrap(async (req) => {
     rows.push(r);
   }
   if (group) rows = cluster(rows);
-  else rows.forEach((r) => (r.others = []));
+  else rows.forEach((r) => Object.assign(r, { others: [], extra: 0, memberIds: [r.id], srcIds: [r.source_id], maxPosted: r.posted_at || 0 }));
 
   const total = rows.length;
   const page = rows.slice(offset, offset + limit).map((r) => {
-    const members = [r, ...r.others];
-    const postedAt = members.reduce((m, x) => Math.max(m, x.posted_at || 0), 0) || null;
-    return { ...r, ids: members.map((x) => x.id), posted_at: postedAt };
+    const { memberIds, maxPosted, ...rest } = r;
+    return { ...rest, ids: memberIds, posted_at: maxPosted || null };
   });
 
   return json({ now: now(), total, hasMore: offset + limit < total, items: page, counts: countsR.rows });
