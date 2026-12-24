@@ -1,6 +1,5 @@
 "use client";
 import { useState } from "react";
-import BrandMark from "@/components/BrandMark";
 
 function PasswordEye({ visible }) {
   return visible ? (
@@ -53,7 +52,7 @@ export default function Login() {
     <main className="login">
       <form className="login-card" onSubmit={submit}>
         <div className="login-brand">
-          <BrandMark size={64} className="big" />
+          <img className="login-logo" src="/et24.svg" alt="24 ET" />
           <h1>El Turco 24</h1>
         </div>
         <label>
