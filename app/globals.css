@@ -432,3 +432,13 @@ input[type="text"], input[type="password"], input[type="search"], input:not([typ
   background: var(--brand-soft);
 }
 .admin-password-field .password-toggle { height: 42px; }
+
+
+/* Giriş ekranı marka görseli */
+.login-logo {
+  display: block;
+  width: 112px;
+  height: 112px;
+  object-fit: contain;
+  margin: 0 auto 4px;
+}
