@@ -36,7 +36,7 @@ export default function AdminUsersPage() {
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || "Kullanıcı oluşturulamadı.");
       setForm({ username: "", displayName: "", email: "", password: "", role: "viewer" });
-      setNotice("Kullanıcı oluşturuldu. İlk girişinde şifresini değiştirmesi gerekecek.");
+      setNotice("Kullanıcı oluşturuldu.");
       await load();
     } catch (e) { setError(e.message); }
     finally { setBusy(false); }
@@ -68,7 +68,7 @@ export default function AdminUsersPage() {
       {notice && <div className="admin-alert success" role="status">{notice}</div>}
 
       <section className="admin-panel">
-        <div className="admin-section-head"><div><h2>Yeni kullanıcı</h2><p>İlk şifre en az 12 karakter olmalı; kullanıcı ilk girişinde değiştirmeli.</p></div></div>
+        <div className="admin-section-head"><div><h2>Yeni kullanıcı</h2><p>İlk şifre en az 12 karakter olmalı.</p></div></div>
         <form className="admin-form" onSubmit={createUser}>
           <label>Kullanıcı adı<input required minLength={3} maxLength={40} pattern="[A-Za-z0-9._-]+" autoComplete="off" value={form.username} onChange={e=>setForm({...form,username:e.target.value})} /></label>
           <label>Ad soyad<input required maxLength={100} value={form.displayName} onChange={e=>setForm({...form,displayName:e.target.value})} /></label>
