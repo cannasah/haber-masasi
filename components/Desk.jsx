@@ -434,6 +434,9 @@ function DeskInner() {
             <Icon name="rss" size={18} /><span>Kaynaklar</span>
             {failing > 0 && <b className="badge-n" title={failing + " kaynakta hata var"}>{failing}</b>}
           </button>
+          <a className="hbtn" href="/admin" title="Kullanıcı yönetimi">
+            <Icon name="users" size={18} /><span>Yönetim</span>
+          </a>
           <button className="hbtn" onClick={openX} title="X'i telefon boyutunda ayrı pencerede aç">
             <Icon name="xlogo" size={16} /><span>X</span>
           </button>
