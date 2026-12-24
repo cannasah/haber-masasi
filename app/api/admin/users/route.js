@@ -42,7 +42,7 @@ export const POST = wrap(async (req) => {
   try {
     const result = await query(
       `INSERT INTO users(username, display_name, email, password_hash, role_id, is_active, must_change_password, created_at, updated_at)
-       VALUES($1,$2,$3,$4,$5,TRUE,TRUE,$6,$6)
+       VALUES($1,$2,$3,$4,$5,TRUE,FALSE,$6,$6)
        RETURNING id, username, display_name, email, is_active`,
       [username, displayName, email || null, passwordHash, role.rows[0].id, now()]
     );
