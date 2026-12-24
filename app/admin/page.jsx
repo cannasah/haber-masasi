@@ -1,7 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 
-const ROLE_LABEL = { admin: "Yönetici", editor: "Editör", reporter: "Muhabir", viewer: "Görüntüleyici" };
 const dateLabel = (value) => value ? new Date(Number(value) * 1000).toLocaleString("tr-TR", { dateStyle: "short", timeStyle: "short" }) : "—";
 
 export default function AdminUsersPage() {

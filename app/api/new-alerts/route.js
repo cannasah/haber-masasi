@@ -1,10 +1,13 @@
 import { query, now } from "@/lib/db";
 import { json, wrap } from "@/lib/api";
 import { fold } from "@/lib/text";
+import { authorize } from "@/lib/permissions";
 
 export const dynamic = "force-dynamic";
 
 export const GET = wrap(async (req) => {
+  const auth = await authorize(req, "news.view");
+  if (auth.response) return auth.response;
   const since = parseInt(new URL(req.url).searchParams.get("since") || "0", 10) || 0;
   const kws = (await query("SELECT keyword FROM alerts")).rows.map((r) => [r.keyword, fold(r.keyword)]);
   if (!kws.length) return json({ now: now(), items: [] });

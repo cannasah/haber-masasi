@@ -2,10 +2,13 @@ import { query, kvGet, kvSet } from "@/lib/db";
 import { json, wrap } from "@/lib/api";
 import { CATEGORY_IDS, COUNTRY_IDS } from "@/lib/config";
 import { topicExists } from "@/lib/topics";
+import { authorize } from "@/lib/permissions";
 
 export const dynamic = "force-dynamic";
 
 export const PATCH = wrap(async (req, { params }) => {
+  const auth = await authorize(req, "sources.manage");
+  if (auth.response) return auth.response;
   const { id } = await params;
   const b = await req.json().catch(() => ({}));
   const sets = [];
@@ -37,7 +40,9 @@ export const PATCH = wrap(async (req, { params }) => {
   return json({ ok: true });
 });
 
-export const DELETE = wrap(async (_req, { params }) => {
+export const DELETE = wrap(async (req, { params }) => {
+  const auth = await authorize(req, "sources.manage");
+  if (auth.response) return auth.response;
   const { id } = await params;
   await query("DELETE FROM sources WHERE id=$1", [Number(id)]);
   const p = await kvGet("prefs");

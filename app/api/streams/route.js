@@ -1,13 +1,20 @@
 import { query, now } from "@/lib/db";
 import { json, wrap } from "@/lib/api";
 import { resolveStream } from "@/lib/streams";
+import { authorize } from "@/lib/permissions";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
 
-export const GET = wrap(async () => json((await query("SELECT id, name, kind, ref FROM streams ORDER BY id")).rows));
+export const GET = wrap(async (req) => {
+  const auth = await authorize(req, "news.view");
+  if (auth.response) return auth.response;
+  return json((await query("SELECT id, name, kind, ref FROM streams ORDER BY id")).rows);
+});
 
 export const POST = wrap(async (req) => {
+  const auth = await authorize(req, "streams.manage");
+  if (auth.response) return auth.response;
   const b = await req.json().catch(() => ({}));
   let s;
   try {

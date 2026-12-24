@@ -2,10 +2,13 @@ import { query, now } from "@/lib/db";
 import { json, wrap } from "@/lib/api";
 import { CATEGORY_IDS, COUNTRY_IDS } from "@/lib/config";
 import { topicExists } from "@/lib/topics";
+import { authorize } from "@/lib/permissions";
 
 export const dynamic = "force-dynamic";
 
-export const GET = wrap(async () => {
+export const GET = wrap(async (req) => {
+  const auth = await authorize(req, "sources.view");
+  if (auth.response) return auth.response;
   const r = await query(
     `SELECT s.id, s.name, s.url, s.kind, s.category, s.country, s.topic, s.last_ok, s.last_error,
             (SELECT COUNT(*)::int FROM items i WHERE i.source_id = s.id) AS n
@@ -15,6 +18,8 @@ export const GET = wrap(async () => {
 });
 
 export const POST = wrap(async (req) => {
+  const auth = await authorize(req, "sources.manage");
+  if (auth.response) return auth.response;
   const b = await req.json().catch(() => ({}));
   let url = String(b.url || "").trim();
   const category = CATEGORY_IDS.has(b.category) ? b.category : "ulusal";
