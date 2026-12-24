@@ -29,7 +29,7 @@ export const PATCH = wrap(async (req, { params }) => {
     vals.push(String(b.name).slice(0, 120)); sets.push("name=$" + vals.length);
   }
   if (!sets.length) return json({ error: "Değişiklik yok" }, 400);
-  if (typeof b.version !== "string" || !/^\\d+$/.test(b.version)) {
+  if (typeof b.version !== "string" || !/^\d+$/.test(b.version)) {
     return json({ error: "Kayıt sürümü eksik. Listeyi yenileyip tekrar deneyin." }, 428);
   }
   const n = Number(id);
