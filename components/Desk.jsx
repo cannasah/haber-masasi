@@ -245,7 +245,7 @@ function DeskInner() {
     setNowSec(Math.floor(Date.now() / 1000));
   }, []);
 
-  // ---- veri akışı: sayfa açıkken dakikada bir kontrol (sekme gizliyken durur), 5 dakikadan eskiyse yeniler ----
+  // ---- veri akışı: 5 dakikada bir kontrol; yalnızca gerçekten yenileme yapıldığında ağır listeleri tekrar yükle ----
   const loadRef = useRef(load);
   loadRef.current = load;
   const pollAlerts = useCallback(async () => {
@@ -270,10 +270,12 @@ function DeskInner() {
       try {
         const t = await post("/api/tick");
         if (!alive) return;
-        await loadWidgets();
-        await loadRef.current({ quiet: true, soft: true });
-        if (t.ok && !t.d.fresh && !t.d.skipped) say("Haberler güncellendi");
-        pollAlerts();
+        if (t.ok && !t.d.fresh && !t.d.skipped) {
+          await Promise.all([loadWidgets(), loadRef.current({ quiet: true, soft: true })]);
+          if (!alive) return;
+          say("Haberler güncellendi");
+        }
+        await pollAlerts();
       } finally {
         busy = false;
       }
@@ -281,7 +283,7 @@ function DeskInner() {
     const onVisible = () => !document.hidden && cycle();
     loadWidgets();
     cycle();
-    const id = setInterval(cycle, 60_000);
+    const id = setInterval(cycle, 300_000);
     document.addEventListener("visibilitychange", onVisible);
     return () => {
       alive = false;
