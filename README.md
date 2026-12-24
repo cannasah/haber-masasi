@@ -60,9 +60,9 @@ Panel sekmesi arka plandayken (gizliyken) kendini yenilemeyi durdurur ve sekmeye
 
 | Ad | Değer |
 |---|---|
-| `ADMIN_USER` | `admin` |
-| `ADMIN_PASS` | `1395` |
-| `CRON_SECRET` | uzun rastgele bir metin (ör. 30 karakter) |
+| `ADMIN_USER` | Uzun ve benzersiz bir yönetici kullanıcı adı |
+| `ADMIN_PASS` | En az 16 karakterli, benzersiz ve rastgele bir parola |
+| `SESSION_SECRET` | En az 32 bayt rastgele, paroladan bağımsız gizli değer |\n| `CRON_SECRET` | Uzun rastgele bir metin |
 
 4. **Deployments → son dağıtımın yanındaki ⋯ → Redeploy**. Siteyi aç, belirlediğin yönetici bilgileriyle giriş yap.
 5. Sağ üstten **Kaynaklar → Hazır kaynaklar**'a gir, istediklerini işaretle, ekle. Haberler birkaç saniyede gelir.
