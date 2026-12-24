@@ -2,6 +2,7 @@ import { query, now } from "@/lib/db";
 import { json, wrap, dayRange } from "@/lib/api";
 import { fold, cluster } from "@/lib/text";
 import { CATEGORY_IDS, COUNTRY_IDS } from "@/lib/config";
+import { authorize } from "@/lib/permissions";
 
 export const dynamic = "force-dynamic";
 
@@ -10,6 +11,8 @@ const SQL_FOLD = "lower(translate(i.title || ' ' || COALESCE(i.summary, ''), 'İ
 const likeArg = (t) => "%" + t.replace(/[\\%_]/g, (c) => "\\" + c) + "%";
 
 export const GET = wrap(async (req) => {
+  const auth = await authorize(req, "news.view");
+  if (auth.response) return auth.response;
   const sp = new URL(req.url).searchParams;
   const cat = sp.get("cat") || "";
   const country = sp.get("country") || "";
