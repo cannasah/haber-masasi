@@ -3,6 +3,21 @@ import { useCallback, useEffect, useState } from "react";
 
 const dateLabel = (value) => value ? new Date(Number(value) * 1000).toLocaleString("tr-TR", { dateStyle: "short", timeStyle: "short" }) : "—";
 
+function PasswordEye({ visible }) {
+  return visible ? (
+    <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
+      <circle cx="12" cy="12" r="3" />
+    </svg>
+  ) : (
+    <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="m3 3 18 18" />
+      <path d="M10.6 5.1A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a16 16 0 0 1-3.1 3.8M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7a10.7 10.7 0 0 0 4.1-.8" />
+      <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
+    </svg>
+  );
+}
+
 export default function AdminUsersPage() {
   const [data, setData] = useState({ users: [], roles: [], currentUserId: null });
   const [loading, setLoading] = useState(true);
@@ -86,7 +101,7 @@ export default function AdminUsersPage() {
           <label>Kullanıcı adı<input required minLength={3} maxLength={40} pattern="[A-Za-z0-9._-]+" autoComplete="off" value={form.username} onChange={e=>setForm({...form,username:e.target.value})} /></label>
           <label>Ad soyad<input required maxLength={100} value={form.displayName} onChange={e=>setForm({...form,displayName:e.target.value})} /></label>
           <label>E-posta <span className="admin-muted">(isteğe bağlı)</span><input type="email" maxLength={254} value={form.email} onChange={e=>setForm({...form,email:e.target.value})} /></label>
-          <label>İlk şifre<div className="admin-password-field"><input required type={showPassword ? "text" : "password"} minLength={12} maxLength={1024} autoComplete="new-password" value={form.password} onChange={e=>setForm({...form,password:e.target.value})} /><button type="button" className="mini" aria-label={showPassword ? "Şifreyi gizle" : "Şifreyi göster"} aria-pressed={showPassword} onClick={()=>setShowPassword(v=>!v)}>{showPassword ? "Gizle" : "Göster"}</button></div></label>
+          <label>İlk şifre<div className="admin-password-field"><input required type={showPassword ? "text" : "password"} minLength={12} maxLength={1024} autoComplete="new-password" value={form.password} onChange={e=>setForm({...form,password:e.target.value})} /><button type="button" className="mini" aria-label={showPassword ? "Şifreyi gizle" : "Şifreyi göster"} aria-pressed={showPassword} onClick={()=>setShowPassword(v=>!v)}><PasswordEye visible={showPassword} /></button></div></label>
           <label>Rol<select value={form.role} onChange={e=>setForm({...form,role:e.target.value})}>{data.roles.map(role=><option key={role.key} value={role.key}>{role.name}</option>)}</select></label>
           <button className="btn primary" disabled={busy}>{busy ? "Kaydediliyor…" : "Kullanıcı oluştur"}</button>
         </form>
