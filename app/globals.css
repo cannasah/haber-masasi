@@ -92,7 +92,7 @@ h1, h2, h3, p { margin: 0; }
 /* ---------- Üst çubuk: sadece araçlar, ortalı ---------- */
 .mast { background: var(--mast); color: #fff; padding: 7px 12px; position: sticky; top: 0; z-index: 30; }
 .mast-bar { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 4px 6px; }
-.hbtn { display: inline-flex; align-items: center; gap: 7px; min-height: 38px; padding: 0 12px; border-radius: 10px; border: 1px solid transparent; background: transparent; color: #fff; font-weight: 600; font-size: 14.5px; }
+.hbtn { display: inline-flex; align-items: center; gap: 7px; min-height: 38px; padding: 0 12px; border-radius: 10px; border: 1px solid transparent; background: transparent; color: #fff; font-weight: 600; font-size: 14.5px; text-decoration: none; }\n.hbtn:hover, .hbtn:focus-visible { text-decoration: none; }
 .hbtn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.14); border-color: var(--mast-line); }
 .hbtn.on { background: rgba(255, 255, 255, 0.22); border-color: var(--mast-line); }
 .hbtn:disabled { opacity: 0.7; }
