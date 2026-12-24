@@ -16,9 +16,11 @@ export const GET = wrap(async (req) => {
   if (auth.error) return auth.error;
   const [users, roles] = await Promise.all([
     query(`SELECT u.id, u.username, u.display_name, u.email, u.is_active, u.must_change_password,
-                  u.created_at, u.last_login_at, r.key AS role_key, r.name AS role_name
+                  u.created_at, u.last_login_at,
+                  CASE WHEN r.key='reporter' THEN 'viewer' ELSE r.key END AS role_key,
+                  CASE WHEN r.key='reporter' THEN 'Görüntüleyici' ELSE r.name END AS role_name
              FROM users u JOIN roles r ON r.id=u.role_id ORDER BY u.created_at DESC, u.id DESC`),
-    query("SELECT key, name, description FROM roles ORDER BY CASE key WHEN 'admin' THEN 1 WHEN 'editor' THEN 2 WHEN 'reporter' THEN 3 ELSE 4 END"),
+    query("SELECT key, name, description FROM roles WHERE key <> 'reporter' ORDER BY CASE key WHEN 'admin' THEN 1 WHEN 'editor' THEN 2 ELSE 3 END"),
   ]);
   return json({ users: users.rows, roles: roles.rows, currentUserId: auth.user.id });
 });
@@ -36,7 +38,7 @@ export const POST = wrap(async (req) => {
   if (!displayName || displayName.length > 100) return json({ error: "Ad soyad zorunlu ve en fazla 100 karakter olmalı." }, 400);
   if (email && (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) return json({ error: "E-posta adresi geçerli değil." }, 400);
   if (password.length < 12 || password.length > 1024) return json({ error: "İlk şifre en az 12 karakter olmalı." }, 400);
-  const role = await query("SELECT id FROM roles WHERE key=$1", [roleKey]);
+  const role = await query("SELECT id FROM roles WHERE key=$1 AND key <> 'reporter'", [roleKey]);
   if (!role.rowCount) return json({ error: "Geçersiz rol." }, 400);
   const passwordHash = await hashPassword(password);
   try {
@@ -73,7 +75,7 @@ export const PATCH = wrap(async (req) => {
     let nextRole = current.role_key;
     let nextActive = current.is_active;
     if (body.role !== undefined) {
-      const role = await client.query("SELECT id,key FROM roles WHERE key=$1", [String(body.role)]);
+      const role = await client.query("SELECT id,key FROM roles WHERE key=$1 AND key <> 'reporter'", [String(body.role)]);
       if (!role.rowCount) { await client.query("ROLLBACK"); return json({ error: "Geçersiz rol." }, 400); }
       nextRole = role.rows[0].key;
       await client.query("UPDATE users SET role_id=$2,updated_at=$3 WHERE id=$1", [id, role.rows[0].id, now()]);
