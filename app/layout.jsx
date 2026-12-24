@@ -5,9 +5,9 @@ export const metadata = {
   title: { default: "El Turco 24", template: "%s · El Turco 24" },
   applicationName: "El Turco 24",
   icons: {
-    icon: [{ url: "/favicon.png", type: "image/png" }, { url: "/favicon.ico", sizes: "any" }],
-    shortcut: "/favicon.png",
-    apple: "/apple-touch-icon.png",
+    icon: [{ url: "/et24.svg", type: "image/svg+xml" }],
+    shortcut: "/et24.svg",
+    apple: "/et24.svg",
   },
   description: "El Turco 24: seçtiğin kaynaklardan yerel ve ulusal haberleri, canlı yayınları ve piyasaları tek ekranda toplayan haber paneli.",
   robots: { index: false, follow: false },
