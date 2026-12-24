@@ -41,14 +41,14 @@ export const POST = wrap(async (req) => {
 
     const sourceUrl = "https://concurrency-test.invalid/" + randomUUID();
     const created = await query(
-      "INSERT INTO sources(name,url,kind,category,country,created_at) VALUES($1,$2,'rss','ulusal','TR',$3) RETURNING id,xmin::text AS version",
+      "INSERT INTO sources(name,url,kind,category,country,created_at) VALUES($1,$2,'rss','ulusal','TR',$3) RETURNING id,version::text AS version",
       ["Temporary concurrency probe", sourceUrl, now()]
     );
     const probe = created.rows[0];
     let sameRecord;
     try {
       const update = (category) => query(
-        "UPDATE sources SET category=$1 WHERE id=$2 AND xmin::text=$3 RETURNING id",
+        "UPDATE sources SET category=$1, version=version+1 WHERE id=$2 AND version=$3 RETURNING id",
         [category, probe.id, probe.version]
       );
       const [a, b] = await Promise.all([update("yerel"), update("ulusal")]);
