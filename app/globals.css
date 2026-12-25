@@ -907,8 +907,8 @@ body .panel.live .live-settings .num:has(em) input { width: 100% !important; min
   transform: translate(-50%, -50%);
   opacity: .88;
   image-rendering: auto;
-  /* Koyu gri pikselleri şeffaflığı bozmadan marka mavisine dönüştür */
-  filter: brightness(0) saturate(100%) invert(42%) sepia(80%) saturate(1000%) hue-rotate(176deg) brightness(96%) contrast(95%) drop-shadow(0 0 22px rgba(35,112,190,.24));
+  /* Renk doğrudan PNG dosyasına işlendi; CSS filtresi kullanılmıyor. */
+  filter: drop-shadow(0 0 22px rgba(35,112,190,.24));
 }
 .login-map { display: none; }
 @media (max-width:760px) {
