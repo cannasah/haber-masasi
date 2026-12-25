@@ -51,31 +51,7 @@ export default function Login() {
   return (
     <main className="login">
       <div className="login-world" aria-hidden="true">
-        <svg className="login-map" viewBox="0 0 1440 760" preserveAspectRatio="xMidYMid slice">
-          <defs>
-            <pattern id="mapDots" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r="1" fill="#3986df" opacity=".72" /></pattern>
-            <linearGradient id="mapGlow" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#1763b6" stopOpacity=".12"/><stop offset="1" stopColor="#55a6ff" stopOpacity=".48"/></linearGradient>
-            <filter id="softGlow"><feGaussianBlur stdDeviation="5"/></filter>
-          </defs>
-          <g fill="url(#mapDots)" stroke="#2e77c4" strokeOpacity=".42" strokeWidth="1.2">
-            <path d="M92 165 145 112 238 91 296 119 343 111 388 147 365 187 319 207 296 252 257 266 234 318 195 326 169 289 128 276 105 225Z"/>
-            <path d="m322 343 48 15 44 58-8 70-31 79-25 93-29-36-10-85-28-69 8-72Z"/>
-            <path d="m630 137 46-35 76 9 30 35-25 31-69 2-39-18Z"/>
-            <path d="m690 205 69-38 93 12 46 42-22 44-61 9-23 51-47 14-28-47-40-22Z"/>
-            <path d="m842 165 92-57 132 13 72 42 93 2 94 49-21 51-73 9-52 49-89-10-47 48-51-26-20-66-57-21-48 15-35-48Z"/>
-            <path d="m1032 355 57-22 64 39 30 67-42 47-56-29-33-59Z"/>
-            <path d="m1231 522 72-24 78 37-17 55-78 22-62-37Z"/>
-          </g>
-          <g className="map-routes" fill="none" strokeWidth="1.5">
-            <path d="M220 210 Q480 20 730 230 T1215 220" stroke="#2589ed"/>
-            <path d="M355 430 Q690 170 1035 350 T1320 300" stroke="#d83d52"/>
-            <path d="M225 210 Q500 560 830 255" stroke="#2589ed"/>
-            <path d="M730 230 Q930 520 1215 220" stroke="#d83d52"/>
-          </g>
-          <g className="map-points">
-            <circle cx="220" cy="210" r="9"/><circle cx="355" cy="430" r="8"/><circle cx="730" cy="230" r="10"/><circle cx="1035" cy="350" r="8"/><circle cx="1215" cy="220" r="9"/><circle cx="830" cy="255" r="6"/>
-          </g>
-        </svg>
+        <img className="login-map-image" src="/world-map-login.png" alt="" />
         <span className="agency-tag tag-ap">AP <i/></span>
         <span className="agency-tag tag-reuters">REUTERS <i/></span>
         <span className="agency-tag tag-afp">AFP <i/></span>

@@ -891,3 +891,23 @@ body { background-attachment: fixed !important; }
 body .panel.live .live-settings .num { grid-template-columns: minmax(0,1fr) !important; }
 body .panel.live .live-settings .num input,
 body .panel.live .live-settings .num:has(em) input { width: 100% !important; min-width: 0; }
+
+
+/* Login: supplied transparent pixel-art world map */
+.login-map-image {
+  position: absolute;
+  width: min(94vw, 1480px);
+  height: auto;
+  max-height: 94%;
+  object-fit: contain;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  opacity: .76;
+  image-rendering: auto;
+  filter: drop-shadow(0 0 18px rgba(35,112,190,.10));
+}
+.login-map { display: none; }
+@media (max-width:760px) {
+  .login-map-image { width: 145%; max-width: none; max-height: 82%; opacity: .55; }
+}
