@@ -145,7 +145,7 @@ function DeskInner() {
     e.preventDefault();
     const startX = e.clientX;
     const body = bodyRef.current;
-    const startW = Number.parseInt(getComputedStyle(body).getPropertyValue("--side-w"), 10) || 340;
+    const startW = body.querySelector(".side")?.getBoundingClientRect().width || 340;
     let last = startW;
     const move = (ev) => {
       last = clamp(startW + (startX - ev.clientX), 240, 680);
