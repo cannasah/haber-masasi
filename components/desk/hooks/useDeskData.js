@@ -20,7 +20,7 @@ const post = (url, body) => api(url, {
   body: JSON.stringify(body || {}),
 });
 
-export default function useDeskData({ prefs, cat, onlySource, country, topic, qd, date, posted, srcKey, onlyAl, group, say }) {
+export default function useDeskData({ prefs, cat, onlySource, country, topic, qd, date, posted, srcKey, onlyAl, group, fromTime, toTime, say }) {
   const [res, setRes] = useState({ items: [], total: 0, hasMore: false, counts: [] });
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState("");
@@ -47,6 +47,8 @@ export default function useDeskData({ prefs, cat, onlySource, country, topic, qd
       topic,
       q: qd,
       date,
+      fromTime,
+      toTime,
       posted,
       src: srcKey,
       alerts: onlyAl ? "1" : "0",
@@ -74,7 +76,7 @@ export default function useDeskData({ prefs, cat, onlySource, country, topic, qd
       setRes(result.data);
       setStale(false);
     }
-  }, [prefs, cat, onlySource, country, topic, qd, date, posted, srcKey, onlyAl, group]);
+  }, [prefs, cat, onlySource, country, topic, qd, date, posted, srcKey, onlyAl, group, fromTime, toTime]);
 
   useEffect(() => {
     load();
