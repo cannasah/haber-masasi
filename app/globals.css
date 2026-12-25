@@ -530,3 +530,30 @@ input[type="text"], input[type="password"], input[type="search"], input:not([typ
 @media (prefers-reduced-motion: reduce) {
   .login::before, .login::after { animation: none; }
 }
+
+
+/* ---------- Haber Masası: kompakt filtreler ve panel düzeni ---------- */
+.body { position: relative; --side-w: clamp(260px, 17vw, 560px); grid-template-columns: minmax(0, 1fr) var(--side-w); }
+.body.has-live { grid-template-columns: var(--live-w) minmax(0, 1fr) var(--side-w); }
+.rail-scroll, .side { max-height: none; overflow: visible; overscroll-behavior: auto; }
+.side-window-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; padding: 0 4px; }
+.side-window-head strong { font-size: 15px; font-weight: 700; }
+.side-resizer { position: absolute; z-index: 6; top: 12px; bottom: 12px; right: calc(var(--side-w) - 8px); width: 16px; cursor: col-resize; touch-action: none; }
+.side-resizer::after { content: ""; position: absolute; top: 50%; left: 6px; width: 4px; height: 64px; margin-top: -32px; border-radius: 4px; background: var(--line-strong); transition: background .15s; }
+.side-resizer:hover::after, .side-resizer:focus-visible::after { background: var(--brand); }
+.filter-disclosure { position: relative; }
+.filter-disclosure > summary { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 13px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); color: var(--ink); font-size: 14px; font-weight: 650; cursor: pointer; list-style: none; }
+.filter-disclosure > summary::-webkit-details-marker { display: none; }
+.filter-disclosure[open] > summary { border-color: var(--brand); color: var(--brand-text); background: var(--brand-soft); }
+.filter-disclosure-body { display: grid; gap: 12px; margin-top: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: 0 8px 24px rgba(15, 35, 65, .08); }
+.time-range { display: flex; align-items: end; flex-wrap: wrap; gap: 8px 12px; }
+.time-range label { display: grid; gap: 3px; color: var(--muted); font-size: 12px; font-weight: 650; }
+.time-range input { min-height: 36px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--raised); color: var(--ink); padding: 0 8px; }
+.filter-disclosure-body .chips { gap: 6px; }
+.filter-disclosure-body .chip { min-height: 32px; padding: 0 11px; font-size: 13.5px; }
+.filter-disclosure-body .chips-l { min-width: 58px; }
+@media (max-width: 1000px) {
+  .body, .body.has-live { grid-template-columns: 1fr; }
+  .side-resizer { display: none; }
+  .rail-scroll, .side { max-height: none; overflow: visible; }
+}
