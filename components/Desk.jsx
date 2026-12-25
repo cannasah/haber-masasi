@@ -264,7 +264,7 @@ function DeskInner() {
         <main className="feed" aria-busy={loading}>
           <DeskFilters P={P} savePrefs={savePrefs} setDlg={setDlg} cat={cat} setCat={setCat} onlySource={onlySource} clearSource={clearSource} all={all} xTotal={xTotal} byCat={byCat} date={date} setDate={setDate} today={today} fromTime={fromTime} setFromTime={setFromTime} toTime={toTime} setToTime={setToTime} posted={posted} setPosted={setPosted} allN={allN} allPosted={allPosted} q={q} setQ={setQ} group={group} setGroup={setGroup} countryList={countryList} country={country} setCountry={setCountry} byCountry={byCountry} topicOrder={topicOrder} byTopic={byTopic} topicTotal={topicTotal} onlyAl={onlyAl} setOnlyAl={setOnlyAl} topic={topic} setTopic={setTopic} TOPIC_NAME={TOPIC_NAME} COUNTRY_NAME={COUNTRY_NAME} toggleIn={toggleIn} />
 
-          <NewsFeed onlySource={onlySource} clearSource={clearSource} q={q} date={date} longDate={longDate} res={res} posted={posted} allPosted={allPosted} stale={stale} load={load} err={err} loading={loading} emptyHint={emptyHint} handlers={handlers} favSet={favSet} TOPIC_NAME={TOPIC_NAME} CAT_NAME={CAT_NAME} COUNTRY_NAME={COUNTRY_NAME} baseline={baseline} justId={justId} setLb={setLb} />
+          <section className="news-window" aria-label="Haber akışı"><NewsFeed onlySource={onlySource} clearSource={clearSource} q={q} date={date} longDate={longDate} res={res} posted={posted} allPosted={allPosted} stale={stale} load={load} err={err} loading={loading} emptyHint={emptyHint} handlers={handlers} favSet={favSet} TOPIC_NAME={TOPIC_NAME} CAT_NAME={CAT_NAME} COUNTRY_NAME={COUNTRY_NAME} baseline={baseline} justId={justId} setLb={setLb} /></section>
         </main>
 
         {P.showSidebar !== false && <>
