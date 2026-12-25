@@ -3,7 +3,7 @@
 import Icon from "../Icon";
 import { CATEGORIES } from "@/lib/constants";
 
-export default function DeskFilters({ P, savePrefs, setDlg, cat, setCat, onlySource, clearSource, all, xTotal, byCat, date, setDate, today, posted, setPosted, allN, allPosted, q, setQ, group, setGroup, countryList, country, setCountry, byCountry, topicOrder, byTopic, topicTotal, onlyAl, setOnlyAl, topic, setTopic, TOPIC_NAME, COUNTRY_NAME, toggleIn }) {
+export default function DeskFilters({ P, savePrefs, setDlg, cat, setCat, onlySource, clearSource, all, xTotal, byCat, date, setDate, today, fromTime, setFromTime, toTime, setToTime, posted, setPosted, allN, allPosted, q, setQ, group, setGroup, countryList, country, setCountry, byCountry, topicOrder, byTopic, topicTotal, onlyAl, setOnlyAl, topic, setTopic, TOPIC_NAME, COUNTRY_NAME, toggleIn }) {
   return (
           <div className="chrome">
             <div className="controls">
@@ -53,7 +53,16 @@ export default function DeskFilters({ P, savePrefs, setDlg, cat, setCat, onlySou
               </label>
             </div>
 
-            {countryList.length > 1 && (
+            <details className="filter-disclosure">
+              <summary><Icon name="sliders" size={15} /> Diğer filtreler</summary>
+              <div className="filter-disclosure-body">
+                <div className="time-range" role="group" aria-label="Saat aralığı">
+                  <span className="chips-l">Saat aralığı</span>
+                  <label>Başlangıç <input type="time" value={fromTime} onChange={(e) => setFromTime(e.target.value)} /></label>
+                  <label>Bitiş <input type="time" value={toTime} onChange={(e) => setToTime(e.target.value)} /></label>
+                  {(fromTime || toTime) && <button className="btn" onClick={() => { setFromTime(""); setToTime(""); }}>Saat filtresini temizle</button>}
+                </div>
+                {countryList.length > 1 && (
               <div className="chips" role="group" aria-label="Kaynağın ülkesi">
                 <span className="chips-l">Ülke</span>
                 {[null, ...countryList].map((id) => {
@@ -99,6 +108,8 @@ export default function DeskFilters({ P, savePrefs, setDlg, cat, setCat, onlySou
                 <Icon name="bell" size={14} /> Uyarılı
               </button>
             </div>
+              </div>
+            </details>
           </div>
   );
 }
