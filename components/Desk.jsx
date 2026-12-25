@@ -6,15 +6,14 @@ import DeskSidebar from "./desk/DeskSidebar";
 import DeskDialogs from "./desk/DeskDialogs";
 import DeskLiveRail from "./desk/DeskLiveRail";
 import NewsFeed from "./desk/NewsFeed";
-import { CATEGORIES, COUNTRIES, TOPICS } from "@/lib/constants";
+import { CATEGORIES, COUNTRIES } from "@/lib/constants";
+import useDeskPreferences from "./desk/hooks/useDeskPreferences";
 import { LIVE, clamp } from "@/lib/live";
 import { fmtTime, longDate, shiftDate, todayStr } from "@/lib/format";
 
 const PAGE = 50;
 const CAT_NAME = Object.fromEntries(CATEGORIES.map((c) => [c.id, c.label]));
 const COUNTRY_NAME = Object.fromEntries(COUNTRIES.map((c) => [c.id, c.label]));
-const NO_PREFS = { sources: [], favSources: [], favTopics: [], favCity: "", showLive: false, liveCount: LIVE.defaultTiles, liveCols: LIVE.defaultCols, liveWidth: 0, liveSlots: [] };
-const BASE_TOPICS = TOPICS.map((t) => ({ ...t, custom: false }));
 const AUTO_LIVE_W = "clamp(520px, 40vw, 1400px)";
 
 async function api(url, opt) {
@@ -59,9 +58,6 @@ function DeskInner() {
   const [group, setGroup] = useState(true);
   const [onlyAl, setOnlyAl] = useState(false);
   const [onlySource, setOnlySource] = useState(null); // {id, name}
-  const [prefs, setPrefs] = useState(null);
-  const [topics, setTopics] = useState(BASE_TOPICS);
-  const [streams, setStreams] = useState([]);
 
   const [res, setRes] = useState({ items: [], total: 0, hasMore: false, counts: [] });
   const [loading, setLoading] = useState(true);
@@ -72,7 +68,6 @@ function DeskInner() {
   const [lb, setLb] = useState(-1);
   const [dlg, setDlg] = useState("");
   const [toast, setToast] = useState("");
-  const [theme, setTheme] = useState("light");
   const [justId, setJustId] = useState(null);
   const [nowSec, setNowSec] = useState(() => Math.floor(Date.now() / 1000));
   const [wide, setWide] = useState(true);
@@ -87,7 +82,6 @@ function DeskInner() {
   const prevDate = useRef(null);
   const bodyRef = useRef(null);
   const railRef = useRef(null);
-  const P = prefs || NO_PREFS;
   const srcKey = onlySource ? String(onlySource.id) : P.sources.join(",");
   const TOPIC_NAME = useMemo(() => Object.fromEntries(topics.map((t) => [t.id, t.label])), [topics]);
 
@@ -97,50 +91,17 @@ function DeskInner() {
     toastTimer.current = setTimeout(() => setToast(""), 4000);
   }, []);
 
-  // ---- tercihler, konular, yayınlar ----
-  useEffect(() => {
-    api("/api/prefs").then((r) => setPrefs(r.ok ? { ...NO_PREFS, ...r.d } : NO_PREFS));
-  }, []);
-  const savePrefs = useCallback(
-    (patch) => {
-      setPrefs((p) => ({ ...(p || NO_PREFS), ...patch }));
-      api("/api/prefs", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patch) }).then((r) => {
-        if (!r.ok) say("Tercih kaydedilemedi");
-      });
-    },
-    [say]
-  );
-  const toggleIn = (list, v) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
-  const loadTopics = useCallback(async () => {
-    const r = await api("/api/topics");
-    if (r.ok && Array.isArray(r.d)) setTopics(r.d);
-  }, []);
-  const loadStreams = useCallback(async () => {
-    const r = await api("/api/streams");
-    if (r.ok && Array.isArray(r.d)) setStreams(r.d);
-  }, []);
-  useEffect(() => {
-    loadTopics();
-    loadStreams();
-  }, [loadTopics, loadStreams]);
+  const { prefs, topics, streams, theme, P, savePrefs, toggleIn, loadTopics, loadStreams, toggleTheme } = useDeskPreferences(say);
 
   // ---- tema ve ekran genişliği ----
   useEffect(() => {
-    setTheme(document.documentElement.dataset.theme || "light");
     const m = window.matchMedia("(min-width: 1000px)");
     const f = () => setWide(m.matches);
     f();
     m.addEventListener("change", f);
     return () => m.removeEventListener("change", f);
   }, []);
-  const toggleTheme = () => {
-    const next = theme === "dark" ? "light" : "dark";
-    document.documentElement.dataset.theme = next;
-    try {
-      localStorage.setItem("hm-theme", next);
-    } catch {}
-    setTheme(next);
-  };
+
 
   useEffect(() => {
     const id = setTimeout(() => setQd(q), 280);
