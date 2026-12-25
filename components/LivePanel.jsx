@@ -119,8 +119,14 @@ export default function LivePanel({ P, streams, savePrefs, onManage, effectiveWi
   };
   return (
     <section className="panel live" aria-label="Canlı yayın">
-      <div className="rail-h live-toolbar">
-        <h2 className="panel-h">Canlı yayın</h2>
+      <header className="live-toolbar">
+        <div className="live-title-row">
+          <h2 className="panel-h">Canlı yayın</h2>
+          <div className="live-actions">
+            <button className="mini live-manage" onClick={onManage}><Icon name="plus" size={14} /> Yayınlar</button>
+            <button className="ibtn-s" onClick={() => savePrefs({ showLive: false })} aria-label="Canlı yayın panelini kapat" title="Paneli kapat"><Icon name="x" size={16} /></button>
+          </div>
+        </div>
         <div className="live-settings" role="group" aria-label="Canlı yayın ekran ve genişlik ayarları">
           <Num label="Ekran" value={count} min={1} max={LIVE.maxTiles} onCommit={(n) => savePrefs({ liveCount: n })} />
           <Num label="Sütun" value={cols} min={1} max={LIVE.maxCols} onCommit={(n) => savePrefs({ liveCols: n })} />
@@ -128,9 +134,7 @@ export default function LivePanel({ P, streams, savePrefs, onManage, effectiveWi
             placeholder={effectiveWidth ? String(effectiveWidth) : "otomatik"} onCommit={(n) => savePrefs({ liveWidth: n })} />
           <button className="mini live-reset" onClick={() => savePrefs({ liveWidth: 0, liveCols: LIVE.defaultCols, liveCount: LIVE.defaultTiles })} title="Boyutları varsayılana döndür">Sıfırla</button>
         </div>
-        <button className="mini live-manage" onClick={onManage}><Icon name="plus" size={14} /> Yayınlar</button>
-        <button className="ibtn-s" onClick={() => savePrefs({ showLive: false })} aria-label="Canlı yayın panelini kapat"><Icon name="x" size={16} /></button>
-      </div>
+      </header>
       {streams.length === 0 && (
         <p className="muted small">Henüz yayın yok. «Yayınlar» düğmesinden bir YouTube canlı yayın linki ya da kanal adresi ekle.</p>
       )}
