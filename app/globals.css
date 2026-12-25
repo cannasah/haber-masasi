@@ -750,3 +750,35 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { width: 
   .live-toolbar .live-settings .num input { width: 100%; }
   .live-toolbar .live-settings .mini { justify-self: start; }
 }
+
+
+/* Haber akışı penceresi: ekran yüksekliğine uyumlu ve sürüklenerek yeniden boyutlandırılabilir */
+.news-window {
+  height: calc(100dvh - 190px);
+  min-height: 280px;
+  max-height: calc(100dvh - 160px);
+  overflow: auto;
+  resize: none;
+}
+.news-window-resizer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 14px;
+  margin-top: -1px;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+  cursor: ns-resize;
+  touch-action: none;
+  user-select: none;
+}
+.news-window-resizer::after {
+  content: "";
+  width: 42px;
+  height: 4px;
+  border-radius: 4px;
+  background: var(--line-strong);
+  transition: background .15s;
+}
+.news-window-resizer:hover::after, .news-window-resizer:focus-visible::after { background: var(--brand); }
+body.resizing { cursor: ns-resize !important; user-select: none; }
