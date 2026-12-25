@@ -541,11 +541,11 @@ input[type="text"], input[type="password"], input[type="search"], input:not([typ
 .side-resizer { position: absolute; z-index: 6; top: 12px; bottom: 12px; right: calc(var(--side-w) - 8px); width: 16px; cursor: col-resize; touch-action: none; }
 .side-resizer::after { content: ""; position: absolute; top: 50%; left: 6px; width: 4px; height: 64px; margin-top: -32px; border-radius: 4px; background: var(--line-strong); transition: background .15s; }
 .side-resizer:hover::after, .side-resizer:focus-visible::after { background: var(--brand); }
-.filter-disclosure { position: relative; }
+.filter-disclosure { position: relative; width: max-content; max-width: 100%; }
 .filter-disclosure > summary { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 13px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); color: var(--ink); font-size: 14px; font-weight: 650; cursor: pointer; list-style: none; }
 .filter-disclosure > summary::-webkit-details-marker { display: none; }
 .filter-disclosure[open] > summary { border-color: var(--brand); color: var(--brand-text); background: var(--brand-soft); }
-.filter-disclosure-body { display: grid; gap: 12px; margin-top: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: 0 8px 24px rgba(15, 35, 65, .08); }
+.filter-disclosure-body { position: absolute; z-index: 35; top: calc(100% + 6px); left: 0; width: min(780px, calc(100vw - 48px)); display: grid; gap: 12px; margin-top: 0; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: 0 8px 24px rgba(15, 35, 65, .08); }
 .time-range { display: flex; align-items: end; flex-wrap: wrap; gap: 8px 12px; }
 .time-range label { display: grid; gap: 3px; color: var(--muted); font-size: 12px; font-weight: 650; }
 .time-range input { min-height: 36px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--raised); color: var(--ink); padding: 0 8px; }
