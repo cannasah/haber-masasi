@@ -1,24 +1,14 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import dynamic from "next/dynamic";
-import Icon from "./Icon";
 import DeskHeader from "./DeskHeader";
 import DeskFilters from "./desk/DeskFilters";
+import DeskSidebar from "./desk/DeskSidebar";
+import DeskDialogs from "./desk/DeskDialogs";
 import NewsFeed from "./desk/NewsFeed";
 import LivePanel from "./LivePanel";
-import { MarketsPanel, ClocksPanel, WeatherPanel } from "./Widgets";
-import { Card } from "./Feed";
 import { CATEGORIES, COUNTRIES, TOPICS } from "@/lib/constants";
 import { LIVE, clamp } from "@/lib/live";
 import { fmtTime, longDate, shiftDate, todayStr } from "@/lib/format";
-
-// Pencereler yalnızca açıldığında yüklenir (ilk açılış daha hafif olur)
-const Lightbox = dynamic(() => import("./Lightbox"), { ssr: false });
-const SourcesDialog = dynamic(() => import("./Dialogs").then((m) => m.SourcesDialog), { ssr: false });
-const AlertsDialog = dynamic(() => import("./Dialogs").then((m) => m.AlertsDialog), { ssr: false });
-const SourcePicker = dynamic(() => import("./Dialogs").then((m) => m.SourcePicker), { ssr: false });
-const TopicsDialog = dynamic(() => import("./Dialogs").then((m) => m.TopicsDialog), { ssr: false });
-const StreamsDialog = dynamic(() => import("./Dialogs").then((m) => m.StreamsDialog), { ssr: false });
 
 const PAGE = 50;
 const CAT_NAME = Object.fromEntries(CATEGORIES.map((c) => [c.id, c.label]));
@@ -444,22 +434,10 @@ function DeskInner() {
           <NewsFeed onlySource={onlySource} clearSource={clearSource} q={q} date={date} longDate={longDate} res={res} posted={posted} allPosted={allPosted} stale={stale} load={load} err={err} loading={loading} emptyHint={emptyHint} handlers={handlers} favSet={favSet} TOPIC_NAME={TOPIC_NAME} CAT_NAME={CAT_NAME} COUNTRY_NAME={COUNTRY_NAME} baseline={baseline} justId={justId} setLb={setLb} />
         </main>
 
-        <aside className="side">
-          <details className="fold" open={wide}>
-            <summary>Piyasalar, saatler ve hava durumu</summary>
-            <MarketsPanel m={widgets?.markets} nowSec={nowSec} />
-            <ClocksPanel />
-            <WeatherPanel w={widgets?.weather} favCity={P.favCity} onFavCity={(c) => savePrefs({ favCity: c })} />
-          </details>
-        </aside>
+        <DeskSidebar wide={wide} widgets={widgets} nowSec={nowSec} P={P} savePrefs={savePrefs} />
       </div>
 
-      {lb >= 0 && imgItems.length > 0 && <Lightbox items={imgItems} index={Math.min(lb, imgItems.length - 1)} onIndex={setLb} onClose={() => setLb(-1)} />}
-      {dlg === "sources" && <SourcesDialog open onClose={() => setDlg("")} onAdded={afterSourceAdd} topics={topics} onManageTopics={() => setDlg("topics")} />}
-      {dlg === "picker" && <SourcePicker open onClose={() => setDlg("")} prefs={P} savePrefs={savePrefs} />}
-      {dlg === "alerts" && <AlertsDialog open onClose={() => setDlg("")} onChanged={() => load({ quiet: true })} />}
-      {dlg === "topics" && <TopicsDialog open onClose={() => setDlg("")} topics={topics} onChanged={async () => { await loadTopics(); load({ quiet: true }); }} />}
-      {dlg === "streams" && <StreamsDialog open onClose={() => setDlg("")} onChanged={onStreamsChanged} />}
+      <DeskDialogs lb={lb} imgItems={imgItems} setLb={setLb} dlg={dlg} setDlg={setDlg} afterSourceAdd={afterSourceAdd} topics={topics} load={load} loadTopics={loadTopics} P={P} savePrefs={savePrefs} onStreamsChanged={onStreamsChanged} />
       <div className="toast" role="status" aria-live="polite">{toast}</div>
     </div>
   );
