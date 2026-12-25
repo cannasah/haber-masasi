@@ -9,6 +9,7 @@ export default function DeskHeader({ P, savePrefs, refresh, refreshing, lastRefr
         <button className={"hbtn" + (P.showSidebar !== false ? " on" : "")} aria-pressed={P.showSidebar !== false} onClick={() => savePrefs({ showSidebar: P.showSidebar === false })} title="Piyasalar ve dünya saatleri panellerini aç/kapat">
           <Icon name="layout-panel-right" size={18} /><span>Paneller</span>
         </button>
+        <button className={"hbtn" + (P.showLive ? " on" : "")} aria-pressed={P.showLive} onClick={() => savePrefs({ showLive: !P.showLive })} title="Canlı yayın alanını aç/kapat">
           <Icon name="tv" size={18} /><span>Canlı yayın</span>
         </button>
         <button className="hbtn" onClick={refresh} disabled={refreshing} title="Haberleri, kurları ve havayı şimdi güncelle">
