@@ -9,6 +9,7 @@ import NewsFeed from "./desk/NewsFeed";
 import { CATEGORIES, COUNTRIES } from "@/lib/constants";
 import useDeskPreferences from "./desk/hooks/useDeskPreferences";
 import useDeskData from "./desk/hooks/useDeskData";
+import useDeskActions from "./desk/hooks/useDeskActions";
 import { LIVE, clamp } from "@/lib/live";
 import { fmtTime, longDate, shiftDate, todayStr } from "@/lib/format";
 
@@ -178,44 +179,11 @@ function DeskInner() {
     }
   };
 
-  // Kart işleyicileri sabit kalır: haber kartları gereksiz yere yeniden çizilmez
-  const hRef = useRef({});
-  hRef.current = {
-    togglePosted: async (it) => {
-      const next = !it.posted_at;
-      const ts = Math.floor(Date.now() / 1000);
-      const patch = (v) => setRes((prev) => ({ ...prev, items: prev.items.map((x) => (x.id === it.id ? { ...x, posted_at: v } : x)) }));
-      patch(next ? ts : null);
-      setJustId(next ? it.id : null);
-      const r = await post("/api/items/posted", { ids: it.ids, posted: next });
-      if (!r.ok) {
-        patch(it.posted_at);
-        say("İşaret kaydedilemedi");
-        return;
-      }
-      setTimeout(() => load({ quiet: true, soft: true }), 900);
-    },
-    favSource: (it) => savePrefs({ favSources: toggleIn(P.favSources, it.source_id) }),
-    viewSource: (it) => {
-      prevDate.current = date;
-      setOnlySource({ id: it.source_id, name: it.source });
-      setDate("");
-      setCountry("");
-      setTopic("");
-      setOnlyAl(false);
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    },
-    openImage: (it) => setLb(resRef.current.items.filter((i) => i.image).findIndex((x) => x.id === it.id)),
-  };
-  const handlers = useMemo(
-    () => ({
-      togglePosted: (it) => hRef.current.togglePosted(it),
-      favSource: (it) => hRef.current.favSource(it),
-      viewSource: (it) => hRef.current.viewSource(it),
-      openImage: (it) => hRef.current.openImage(it),
-    }),
-    []
-  );
+  const handlers = useDeskActions({
+    setRes, setJustId, load, savePrefs, toggleIn, P, date,
+    setOnlySource, setDate, setCountry, setTopic, setOnlyAl,
+    resRef, setLb, say,
+  });
   const clearSource = () => {
     setOnlySource(null);
     setDate(prevDate.current ?? todayStr());
