@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 const DEFAULTS = {
   sources: [], favSources: [], favTopics: [], favCity: "",
-  showLive: false, liveCount: LIVE.defaultTiles, liveCols: LIVE.defaultCols, liveWidth: 0, liveSlots: [],
+  showLive: false, showSidebar: true, sideWidth: 0, liveCount: LIVE.defaultTiles, liveCols: LIVE.defaultCols, liveWidth: 0, liveSlots: [],
 };
 
 // Seçili kaynaklar, favoriler ve panel düzeni.
@@ -43,6 +43,11 @@ export const PUT = wrap(async (req) => {
   if (Array.isArray(b.favTopics)) patch.favTopics = b.favTopics.filter((t) => /^[a-z0-9_]+$/.test(t)).slice(0, 60);
   if (b.favCity !== undefined) patch.favCity = String(b.favCity || "").slice(0, 40);
   if (b.showLive !== undefined) patch.showLive = Boolean(b.showLive);
+  if (b.showSidebar !== undefined) patch.showSidebar = Boolean(b.showSidebar);
+  if (b.sideWidth !== undefined) {
+    const w = parseInt(b.sideWidth, 10) || 0;
+    patch.sideWidth = w ? clamp(w, 240, 680) : 0;
+  }
   if (b.liveCount !== undefined) patch.liveCount = clamp(parseInt(b.liveCount, 10) || LIVE.defaultTiles, 1, LIVE.maxTiles);
   if (b.liveCols !== undefined) patch.liveCols = clamp(parseInt(b.liveCols, 10) || LIVE.defaultCols, 1, LIVE.maxCols);
   if (b.liveWidth !== undefined) {
