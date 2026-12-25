@@ -182,7 +182,7 @@ function DeskInner() {
   const handlers = useDeskActions({
     setRes, setJustId, load, savePrefs, toggleIn, P, date,
     setOnlySource, setDate, setCountry, setTopic, setOnlyAl,
-    resRef, setLb, say,
+    resRef, setLb, say, prevDate,
   });
   const clearSource = () => {
     setOnlySource(null);
