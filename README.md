@@ -33,11 +33,23 @@ powershell -ExecutionPolicy Bypass -File .\scripts\backup-db.ps1
 ```
 
 4. İstendiğinde PostgreSQL bağlantı adresini yapıştırın. Giriş gizli tutulur; bağlantı adresini sohbetlere veya kaynak koda yazmayın.
-5. Script, tarih damgalı özel biçimli `.dump` dosyası oluşturur ve `pg_restore --list` ile okunabilirliğini doğrular.
+5. Script, yalnızca uygulamanın kullandığı `public` şemasını tarih damgalı özel biçimli `.dump` dosyasına alır ve `pg_restore --list` ile okunabilirliğini doğrular. Supabase'in `auth`, `storage` ve diğer yönetilen şemalarına dokunulmaz.
 
 İsterseniz bağlantı adresini yalnızca açık PowerShell oturumu için `$env:NEON_DATABASE_URL` değişkenine atayabilirsiniz; bu durumda script tekrar sormaz. Terminali kapatınca oturum değişkeni kaybolur.
 
-Yedek dosyaları `backups/` klasörüne yazılır ve Git'e eklenmez. Dosyayı bilgisayardan ayrı, güvenli bir konumda da saklayın.
+Yedek dosyaları `backups/` klasörüne yazılır ve Git'e eklenmez. Dosyayı bilgisayardan ayrı, güvenli bir konumda da saklayın. Yedek almak için Neon'da erişimin açık olması gerekir.
+
+### Tablo kayıt sayılarını kontrol etme
+
+Kaynak veya hedef veritabanında tablo kayıt sayılarını görmek için PowerShell'de çalıştırın:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\\scripts\\verify-db.ps1
+```
+
+Bağlantı adresi gizli istemde girilir. Neon ve Supabase için komutu ayrı ayrı çalıştırıp çıktıları karşılaştırın. Taşıma sonrası tüm tablo sayıları ve uygulama girişi doğrulanmadan Vercel Production bağlantısını değiştirmeyin.
+
+> Önemli: Bu betikler yedek alır ve kayıt sayılarını okur; veritabanına veri yazmaz. Supabase'e geri yükleme, hedefteki mevcut tablolar ve şema çakışmaları incelendikten sonra ayrı ve kontrollü adım olarak yapılmalıdır.
 
 ### Yedekleme sıklığı
 
