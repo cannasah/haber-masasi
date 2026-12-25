@@ -3,6 +3,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Icon from "./Icon";
 import DeskHeader from "./DeskHeader";
+import DeskFilters from "./desk/DeskFilters";
+import NewsFeed from "./desk/NewsFeed";
 import LivePanel from "./LivePanel";
 import { MarketsPanel, ClocksPanel, WeatherPanel } from "./Widgets";
 import { Card } from "./Feed";
