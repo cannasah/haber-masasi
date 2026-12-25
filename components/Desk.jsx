@@ -68,13 +68,13 @@ function DeskInner() {
   const [toast, setToast] = useState("");
   const [justId, setJustId] = useState(null);
   const [wide, setWide] = useState(true);
-  const [feedCollapsed, setFeedCollapsed] = useState(false);
   const [liveW, setLiveW] = useState(0);
 
   const toastTimer = useRef(null);
   const prevDate = useRef(null);
   const bodyRef = useRef(null);
   const railRef = useRef(null);
+  const newsWindowRef = useRef(null);
 
   const say = useCallback((msg) => {
     setToast(msg);
@@ -169,6 +169,36 @@ function DeskInner() {
     const base = P.liveWidth || liveW || 700;
     const step = (e.shiftKey ? 100 : 20) * (e.key === "ArrowRight" ? 1 : -1);
     savePrefs({ liveWidth: clamp(base + step, LIVE.minW, LIVE.maxW) });
+  };
+
+  // Haber penceresinin yüksekliği sürüklenerek ayarlanır ve kullanıcı tercihine kaydedilir.
+  const startNewsResize = (e) => {
+    if (!newsWindowRef.current) return;
+    e.preventDefault();
+    const startY = e.clientY;
+    const startH = newsWindowRef.current.getBoundingClientRect().height;
+    const maxH = Math.max(280, window.innerHeight - 160);
+    let last = startH;
+    const move = (ev) => {
+      last = clamp(startH + (ev.clientY - startY), 280, maxH);
+      if (newsWindowRef.current) newsWindowRef.current.style.height = `${last}px`;
+    };
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      document.body.classList.remove("resizing");
+      savePrefs({ newsHeight: Math.round(last) });
+    };
+    document.body.classList.add("resizing");
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
+  const resizeNewsKey = (e) => {
+    if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+    e.preventDefault();
+    const base = P.newsHeight || newsWindowRef.current?.getBoundingClientRect().height || 520;
+    const step = (e.shiftKey ? 100 : 24) * (e.key === "ArrowDown" ? 1 : -1);
+    savePrefs({ newsHeight: clamp(base + step, 280, Math.max(280, window.innerHeight - 160)) });
   };
 
 
@@ -266,20 +296,19 @@ function DeskInner() {
         <main className="feed" aria-busy={loading}>
           <DeskFilters P={P} savePrefs={savePrefs} setDlg={setDlg} cat={cat} setCat={setCat} onlySource={onlySource} clearSource={clearSource} all={all} xTotal={xTotal} byCat={byCat} date={date} setDate={setDate} today={today} fromTime={fromTime} setFromTime={setFromTime} toTime={toTime} setToTime={setToTime} posted={posted} setPosted={setPosted} allN={allN} allPosted={allPosted} q={q} setQ={setQ} group={group} setGroup={setGroup} countryList={countryList} country={country} setCountry={setCountry} byCountry={byCountry} topicOrder={topicOrder} byTopic={byTopic} topicTotal={topicTotal} onlyAl={onlyAl} setOnlyAl={setOnlyAl} topic={topic} setTopic={setTopic} TOPIC_NAME={TOPIC_NAME} COUNTRY_NAME={COUNTRY_NAME} toggleIn={toggleIn} />
 
-          <section className={"news-panel" + (feedCollapsed ? " is-collapsed" : "")} aria-label="Haber akışı">
+          <section className="news-panel" aria-label="Haber akışı">
             <header className="news-window-head">
               <div className="news-window-title">
                 <h2>Haber akışı</h2>
                 <span>Güncel haberler ve kaynak akışı</span>
               </div>
-              <button className="mini" type="button" onClick={() => setFeedCollapsed((v) => !v)}
-                aria-expanded={!feedCollapsed}>
-                {feedCollapsed ? "Göster" : "Daralt"}
-              </button>
             </header>
-            {!feedCollapsed && <div className="news-window">
+            <div className="news-window" ref={newsWindowRef} style={P.newsHeight ? { height: `${P.newsHeight}px` } : undefined}>
               <NewsFeed onlySource={onlySource} clearSource={clearSource} q={q} date={date} longDate={longDate} res={res} posted={posted} allPosted={allPosted} stale={stale} load={load} err={err} loading={loading} emptyHint={emptyHint} handlers={handlers} favSet={favSet} TOPIC_NAME={TOPIC_NAME} CAT_NAME={CAT_NAME} COUNTRY_NAME={COUNTRY_NAME} baseline={baseline} justId={justId} setLb={setLb} />
-            </div>}
+            </div>
+            <div className="news-window-resizer" role="separator" aria-orientation="horizontal" tabIndex={0}
+              aria-label="Haber akışı penceresinin yüksekliğini ayarla" title="Sürükleyerek haber penceresinin yüksekliğini ayarla"
+              onPointerDown={startNewsResize} onKeyDown={resizeNewsKey} />
           </section>
         </main>
 
