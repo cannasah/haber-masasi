@@ -20,7 +20,7 @@ async function post(url, body) {
 export default function useDeskActions({
   setRes, setJustId, load, savePrefs, toggleIn, P, date,
   setOnlySource, setDate, setCountry, setTopic, setOnlyAl,
-  resRef, setLb, say,
+  resRef, setLb, say, prevDate,
 }) {
   const handlersRef = useRef({});
   handlersRef.current = {
@@ -43,6 +43,7 @@ export default function useDeskActions({
     },
     favSource: (item) => savePrefs({ favSources: toggleIn(P.favSources, item.source_id) }),
     viewSource: (item) => {
+      prevDate.current = date;
       setOnlySource({ id: item.source_id, name: item.source });
       setDate("");
       setCountry("");
