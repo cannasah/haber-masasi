@@ -3,8 +3,9 @@
 import LivePanel from "../LivePanel";
 import { LIVE } from "@/lib/live";
 
-export default function DeskLiveRail({ P, streams, savePrefs, liveW, railRef, startResize, resizeKey }) {
+export default function DeskLiveRail({ P, streams, savePrefs, liveW, railRef, startResize, resizeKey, setDlg }) {
   return (
+    <>
         {P.showLive && (
           <div className="rail-l">
             <div className="rail-scroll" ref={railRef}>
@@ -16,5 +17,6 @@ export default function DeskLiveRail({ P, streams, savePrefs, liveW, railRef, st
               onPointerDown={startResize} onKeyDown={resizeKey} />
           </div>
         )}
+    </>
   );
 }
