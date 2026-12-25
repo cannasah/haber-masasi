@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 const DEFAULTS = {
   sources: [], favSources: [], favTopics: [], favCity: "",
-  showLive: false, showSidebar: true, sideWidth: 0, liveCount: LIVE.defaultTiles, liveCols: LIVE.defaultCols, liveWidth: 0, liveSlots: [],
+  showLive: false, showSidebar: true, sideWidth: 0, liveCount: LIVE.defaultTiles, liveCols: LIVE.defaultCols, liveWidth: 0, newsHeight: 0, liveSlots: [],
 };
 
 // Seçili kaynaklar, favoriler ve panel düzeni.
@@ -53,6 +53,10 @@ export const PUT = wrap(async (req) => {
   if (b.liveWidth !== undefined) {
     const w = parseInt(b.liveWidth, 10) || 0;
     patch.liveWidth = w ? clamp(w, LIVE.minW, LIVE.maxW) : 0;
+  }
+  if (b.newsHeight !== undefined) {
+    const h = parseInt(b.newsHeight, 10) || 0;
+    patch.newsHeight = h ? clamp(h, 280, 4000) : 0;
   }
   if (Array.isArray(b.liveSlots)) {
     patch.liveSlots = b.liveSlots.slice(0, LIVE.maxTiles).map((x) => (x !== null && Number.isInteger(Number(x)) ? Number(x) : null));
