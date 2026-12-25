@@ -675,3 +675,78 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { width: 
     width: 100%;
   }
 }
+
+
+/* Pencere başlıkları: sabit başlık, bağımsız kaydırılan içerik */
+.news-panel {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+}
+.news-window-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+.news-window-title { display: grid; gap: 2px; min-width: 0; }
+.news-window-title h2 { font-size: 15px; line-height: 1.2; font-weight: 750; }
+.news-window-title span { color: var(--muted); font-size: 12px; }
+.news-window-head .ibtn-s { flex: 0 0 auto; }
+.news-window {
+  height: calc(100dvh - 250px);
+  min-height: 280px;
+  max-height: 900px;
+  overflow: auto;
+  overscroll-behavior: auto;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 10px;
+}
+.news-panel.is-collapsed .news-window-head { border-bottom: 0; }
+.news-panel.is-collapsed { align-self: start; }
+
+/* Canlı yayın üst alanı: işlemler tek satırda, ayarlar ayrı ve taşmasız */
+.live-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  min-width: 0;
+}
+.live-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+.live-title-row .panel-h { min-width: 0; margin: 0; }
+.live-actions { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; }
+.live-toolbar > .live-settings {
+  display: flex;
+  align-items: end;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  width: 100%;
+  min-width: 0;
+  gap: 6px 10px;
+}
+.live-toolbar .live-settings .num { flex: 0 1 auto; min-width: 0; }
+.live-toolbar .live-settings .num input { max-width: 100%; }
+@media (max-width: 1200px) {
+  .news-window { height: auto; max-height: min(72dvh, 820px); }
+}
+@media (max-width: 700px) {
+  .news-window { min-height: 240px; max-height: none; padding: 6px; }
+  .news-window-head { min-height: 44px; padding-inline: 9px; }
+  .live-toolbar > .live-settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .live-toolbar .live-settings .num input { width: 100%; }
+  .live-toolbar .live-settings .mini { justify-self: start; }
+}
