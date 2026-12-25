@@ -4,8 +4,8 @@ import DeskHeader from "./DeskHeader";
 import DeskFilters from "./desk/DeskFilters";
 import DeskSidebar from "./desk/DeskSidebar";
 import DeskDialogs from "./desk/DeskDialogs";
+import DeskLiveRail from "./desk/DeskLiveRail";
 import NewsFeed from "./desk/NewsFeed";
-import LivePanel from "./LivePanel";
 import { CATEGORIES, COUNTRIES, TOPICS } from "@/lib/constants";
 import { LIVE, clamp } from "@/lib/live";
 import { fmtTime, longDate, shiftDate, todayStr } from "@/lib/format";
@@ -416,17 +416,7 @@ function DeskInner() {
       <DeskHeader P={P} savePrefs={savePrefs} refresh={refresh} refreshing={refreshing} lastRefresh={lastRefresh} fmtTime={fmtTime} failing={failing} setDlg={setDlg} openX={openX} toggleTheme={toggleTheme} theme={theme} logout={logout} />
 
       <div className={"body" + (P.showLive ? " has-live" : "")} ref={bodyRef} style={{ "--live-w": P.liveWidth ? P.liveWidth + "px" : AUTO_LIVE_W }}>
-        {P.showLive && (
-          <div className="rail-l">
-            <div className="rail-scroll" ref={railRef}>
-              <LivePanel P={P} streams={streams} savePrefs={savePrefs} onManage={() => setDlg("streams")} effectiveWidth={liveW} />
-            </div>
-            <div className="resizer" role="separator" aria-orientation="vertical" tabIndex={0}
-              aria-label="Canlı yayın alanının genişliği: sürükle ya da sağ/sol ok tuşlarına bas"
-              aria-valuemin={LIVE.minW} aria-valuemax={LIVE.maxW} aria-valuenow={P.liveWidth || liveW || undefined}
-              onPointerDown={startResize} onKeyDown={resizeKey} />
-          </div>
-        )}
+        <DeskLiveRail P={P} streams={streams} savePrefs={savePrefs} liveW={liveW} railRef={railRef} startResize={startResize} resizeKey={resizeKey} />
 
         <main className="feed" aria-busy={loading}>
           <DeskFilters P={P} savePrefs={savePrefs} setDlg={setDlg} cat={cat} setCat={setCat} onlySource={onlySource} clearSource={clearSource} all={all} xTotal={xTotal} byCat={byCat} date={date} setDate={setDate} today={today} posted={posted} setPosted={setPosted} allN={allN} allPosted={allPosted} q={q} setQ={setQ} group={group} setGroup={setGroup} countryList={countryList} country={country} setCountry={setCountry} byCountry={byCountry} topicOrder={topicOrder} byTopic={byTopic} topicTotal={topicTotal} onlyAl={onlyAl} setOnlyAl={setOnlyAl} topic={topic} setTopic={setTopic} TOPIC_NAME={TOPIC_NAME} toggleIn={toggleIn} />
