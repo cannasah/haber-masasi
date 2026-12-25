@@ -578,7 +578,7 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { width: 
   min-width: 0;
   max-height: calc(100dvh - 190px);
   overflow: auto;
-  overscroll-behavior: contain;
+  overscroll-behavior: auto;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--paper);
@@ -587,7 +587,7 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { width: 
 .rail-scroll, .side {
   max-height: calc(100dvh - 76px);
   overflow: auto;
-  overscroll-behavior: contain;
+  overscroll-behavior: auto;
   scrollbar-width: none;
 }
 .feed, .news-window, .rail-scroll, .side, .panel, .card { min-width: 0; }
