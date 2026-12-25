@@ -15,6 +15,7 @@ const NO_PREFS = {
   liveCount: LIVE.defaultTiles,
   liveCols: LIVE.defaultCols,
   liveWidth: 0,
+  newsHeight: 0,
   liveSlots: [],
 };
 const BASE_TOPICS = TOPICS.map((topic) => ({ ...topic, custom: false }));
