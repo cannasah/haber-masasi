@@ -10,6 +10,8 @@ const NO_PREFS = {
   favTopics: [],
   favCity: "",
   showLive: false,
+  showSidebar: true,
+  sideWidth: 0,
   liveCount: LIVE.defaultTiles,
   liveCols: LIVE.defaultCols,
   liveWidth: 0,
