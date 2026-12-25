@@ -104,7 +104,7 @@ function Num({ label, value, min, max, step = 1, suffix, placeholder, onCommit }
   );
 }
 
-/** Haber akışının solundaki canlı yayın alanı: 1-8 ekran, 1-3 sütun, genişlik sürüklenerek ya da rakamla ayarlanır. */
+/** Haber akışının solundaki canlı yayın alanı: 1-12 ekran, 1-4 sütun, genişlik sürüklenerek ya da rakamla ayarlanır. */
 export default function LivePanel({ P, streams, savePrefs, onManage, effectiveWidth }) {
   const [origin, setOrigin] = useState("");
   useEffect(() => setOrigin(window.location.origin), []);
@@ -132,7 +132,6 @@ export default function LivePanel({ P, streams, savePrefs, onManage, effectiveWi
           <Num label="Sütun" value={cols} min={1} max={LIVE.maxCols} onCommit={(n) => savePrefs({ liveCols: n })} />
           <Num label="Genişlik" value={P.liveWidth || ""} min={LIVE.minW} max={LIVE.maxW} step={10} suffix="px"
             placeholder={effectiveWidth ? String(effectiveWidth) : "otomatik"} onCommit={(n) => savePrefs({ liveWidth: n })} />
-          <button className="mini live-reset" onClick={() => savePrefs({ liveWidth: 0, liveCols: LIVE.defaultCols, liveCount: LIVE.defaultTiles })} title="Boyutları varsayılana döndür">Sıfırla</button>
         </div>
       </header>
       {streams.length === 0 && (

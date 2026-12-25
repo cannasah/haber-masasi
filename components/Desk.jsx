@@ -69,6 +69,10 @@ function DeskInner() {
   const [justId, setJustId] = useState(null);
   const [wide, setWide] = useState(true);
   const [liveW, setLiveW] = useState(0);
+  const showMarkets = P.showMarkets !== false;
+  const showClocks = P.showClocks !== false;
+  const showWeather = P.showWeather !== false;
+  const hasSide = showMarkets || showClocks || showWeather;
 
   const toastTimer = useRef(null);
   const prevDate = useRef(null);
@@ -290,7 +294,7 @@ function DeskInner() {
     <div className="desk">
       <DeskHeader P={P} savePrefs={savePrefs} refresh={refresh} refreshing={refreshing} lastRefresh={lastRefresh} fmtTime={fmtTime} failing={failing} setDlg={setDlg} openX={openX} toggleTheme={toggleTheme} theme={theme} logout={logout} />
 
-      <div className={"body" + (P.showLive ? " has-live" : "")} ref={bodyRef} style={{ "--live-w": P.liveWidth ? P.liveWidth + "px" : AUTO_LIVE_W, "--side-w": P.sideWidth ? P.sideWidth + "px" : "clamp(260px, 17vw, 560px)" }}>
+      <div className={"body" + (P.showLive ? " has-live" : "") + (hasSide ? " has-side" : "")} ref={bodyRef} style={{ "--live-w": P.liveWidth ? P.liveWidth + "px" : AUTO_LIVE_W, "--side-w": P.sideWidth ? P.sideWidth + "px" : "clamp(260px, 17vw, 560px)" }}>
         <DeskLiveRail P={P} streams={streams} savePrefs={savePrefs} setDlg={setDlg} liveW={liveW} railRef={railRef} startResize={startResize} resizeKey={resizeKey} />
 
         <main className="feed" aria-busy={loading}>
@@ -312,12 +316,8 @@ function DeskInner() {
           </section>
         </main>
 
-        {P.showSidebar !== false && <>
-          <DeskSidebar wide={wide} widgets={widgets} nowSec={nowSec} P={P} savePrefs={savePrefs} />
-          <div className="side-resizer" role="separator" aria-orientation="vertical" tabIndex={0}
-            aria-label="Piyasalar ve dünya saatleri panelinin genişliği: sürükleyerek ayarla"
-            onPointerDown={startSideResize} />
-        </>}
+        {hasSide && <DeskSidebar showMarkets={showMarkets} showClocks={showClocks} showWeather={showWeather}
+          widgets={widgets} nowSec={nowSec} P={P} savePrefs={savePrefs} />}
       </div>
 
       <DeskDialogs lb={lb} imgItems={imgItems} setLb={setLb} dlg={dlg} setDlg={setDlg} afterSourceAdd={afterSourceAdd} topics={topics} load={load} loadTopics={loadTopics} P={P} savePrefs={savePrefs} onStreamsChanged={onStreamsChanged} />

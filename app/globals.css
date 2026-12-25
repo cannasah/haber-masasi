@@ -820,3 +820,58 @@ body.resizing { cursor: ns-resize !important; user-select: none; }
 @media (prefers-reduced-motion:reduce) {
   .map-routes path,.map-points circle,.agency-tag { animation:none !important; }
 }
+
+
+/* 2026-12: bağımsız sağ paneller, dolu ana akış ve sabit masaüstü zemini */
+body { background-attachment: fixed; }
+.desk { background-attachment: fixed; }
+.body { grid-template-columns: minmax(0, 1fr); }
+.body.has-side { grid-template-columns: minmax(0, 1fr) minmax(250px, var(--side-w)); }
+.body.has-live { grid-template-columns: minmax(300px, var(--live-w)) minmax(0, 1fr); }
+.body.has-live.has-side { grid-template-columns: minmax(300px, var(--live-w)) minmax(0, 1fr) minmax(250px, var(--side-w)); }
+.side { display: grid; align-content: start; gap: 12px; min-width: 0; }
+.side > .panel { min-width: 0; margin: 0; }
+.side-resizer { display: none !important; }
+.panel-close {
+  display: inline-grid; place-items: center; flex: 0 0 auto;
+  width: 25px; height: 25px; margin-left: auto; padding: 0;
+  border: 1px solid var(--line); border-radius: 7px;
+  background: var(--surface); color: var(--muted); cursor: pointer;
+  font-size: 19px; line-height: 1;
+}
+.panel-close:hover { color: var(--alert); border-color: var(--alert); }
+.side .panel-h { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.side .panel-time { margin-left: auto; }
+.news-window .more, .more {
+  display: flex; width: fit-content; max-width: 100%;
+  margin: 22px auto 12px; justify-content: center; text-align: center;
+}
+.panel.live .live-settings {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end; gap: 8px;
+  width: 100%; padding: 9px;
+}
+.panel.live .live-settings .num {
+  display: grid; grid-template-columns: minmax(0,1fr);
+  align-items: stretch; justify-items: stretch; gap: 5px;
+  min-width: 0; padding: 0 5px; border-right: 0;
+  font-size: 11px; line-height: 1.2; text-align: left;
+}
+.panel.live .live-settings .num input,
+.panel.live .live-settings .num:has(em) input {
+  width: 100%; max-width: 100%; min-width: 0;
+  min-height: 34px; padding: 0 7px; text-align: center;
+}
+.panel.live .live-settings .num em { right: 10px; bottom: 9px; }
+@media (max-width: 1200px) {
+  .body, .body.has-side, .body.has-live, .body.has-live.has-side { grid-template-columns: minmax(0,1fr); }
+  .side { grid-row: auto; }
+  .side > .panel { width: 100%; }
+}
+@media (max-width: 700px) {
+  .panel.live .live-settings { grid-template-columns: repeat(3, minmax(0,1fr)); gap: 5px; }
+  .panel.live .live-settings .num { padding-inline: 2px; font-size: 10px; }
+  .panel.live .live-settings .num input,
+  .panel.live .live-settings .num:has(em) input { min-height: 32px; }
+}

@@ -29,8 +29,8 @@ function Row({ label, value, change }) {
 }
 
 /** Sağ paneldeki piyasa göstergeleri. */
-export function MarketsPanel({ m, nowSec }) {
-  if (!m) return <section className="panel"><h2 className="panel-h">Piyasalar</h2><p className="muted small">Piyasa verisi bekleniyor…</p></section>;
+export function MarketsPanel({ m, nowSec, onClose }) {
+  if (!m) return <section className="panel"><h2 className="panel-h">Piyasalar<button className="panel-close" onClick={onClose} aria-label="Piyasalar penceresini kapat">×</button></h2><p className="muted small">Piyasa verisi bekleniyor…</p></section>;
   const stale = nowSec - m.updated > 20 * 60;
   return (
     <section className="panel" aria-label="Piyasa göstergeleri">
@@ -39,6 +39,7 @@ export function MarketsPanel({ m, nowSec }) {
         <span className={"panel-time" + (stale ? " stale" : "")} title={(m.fiatSource ? "Kur kaynağı: " + m.fiatSource + ". " : "") + "Altın, gümüş ve BIST 100 piyasa kapalıyken son kapanışı gösterir. Gram altın, ons fiyatından hesaplanır."}>
           {stale && <Icon name="warn" size={12} />} {stale ? "güncel değil · " : "güncel · "}{fmtTime(m.updated)}
         </span>
+        <button className="panel-close" onClick={onClose} aria-label="Piyasalar penceresini kapat">×</button>
       </h2>
       <ul className="mk-list">
         <Row label="USD / TRY" value={m.usdTry != null ? "₺" + nf2.format(m.usdTry) : "—"} change={m.change?.usdTry} />
@@ -62,7 +63,7 @@ const ZONES = [
 ];
 
 /** Dört şehrin saati; her birinin tarihi ayrı yazılır (saat dilimi farkıyla gün değişebilir). */
-export function ClocksPanel() {
+export function ClocksPanel({ onClose }) {
   const [t, setT] = useState(null);
   useEffect(() => {
     setT(new Date());
@@ -71,7 +72,7 @@ export function ClocksPanel() {
   }, []);
   return (
     <section className="panel" aria-label="Dünya saatleri">
-      <h2 className="panel-h">Dünya saatleri</h2>
+      <h2 className="panel-h">Dünya saatleri<button className="panel-close" onClick={onClose} aria-label="Dünya saatleri penceresini kapat">×</button></h2>
       <ul className="clk-list">
         {ZONES.map((z) => {
           const f = (o) => (t ? new Intl.DateTimeFormat("tr-TR", { timeZone: z.tz, ...o }).format(t) : "");
@@ -87,14 +88,14 @@ export function ClocksPanel() {
   );
 }
 
-export function WeatherPanel({ w, favCity, onFavCity }) {
-  if (!w) return <section className="panel"><h2 className="panel-h">Hava durumu</h2><p className="muted small">Veri bekleniyor…</p></section>;
+export function WeatherPanel({ w, favCity, onFavCity, onClose }) {
+  if (!w) return <section className="panel"><h2 className="panel-h">Hava durumu<button className="panel-close" onClick={onClose} aria-label="Hava durumu penceresini kapat">×</button></h2><p className="muted small">Veri bekleniyor…</p></section>;
   const main = w.cities.find((c) => c.name === favCity) || w.cities[0];
   const rest = w.cities.filter((c) => c !== main);
   const cur = wmo(main.code, main.isDay);
   return (
     <section className="panel" aria-label="Hava durumu">
-      <h2 className="panel-h">Hava durumu <span className="panel-time">{fmtTime(w.updated)}</span></h2>
+      <h2 className="panel-h">Hava durumu <span className="panel-time">{fmtTime(w.updated)}</span><button className="panel-close" onClick={onClose} aria-label="Hava durumu penceresini kapat">×</button></h2>
       <div className="wx-main">
         <Icon name={cur.icon} size={44} strokeWidth={1.6} className="wx-ic" />
         <div>
