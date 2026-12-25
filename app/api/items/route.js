@@ -20,8 +20,8 @@ export const GET = wrap(async (req) => {
   const kind = sp.get("kind") === "x" ? "x" : sp.get("kind") === "rss" ? "rss" : "";
   const q = fold((sp.get("q") || "").trim());
   const date = sp.get("date") || "";
-  const fromTime = /^\\d{2}:\\d{2}$/.test(sp.get("fromTime") || "") ? sp.get("fromTime") : "";
-  const toTime = /^\\d{2}:\\d{2}$/.test(sp.get("toTime") || "") ? sp.get("toTime") : "";
+  const fromTime = /^\d{2}:\d{2}$/.test(sp.get("fromTime") || "") ? sp.get("fromTime") : "";
+  const toTime = /^\d{2}:\d{2}$/.test(sp.get("toTime") || "") ? sp.get("toTime") : "";
   const posted = sp.get("posted") || "all";
   const onlyAlerts = sp.get("alerts") === "1";
   const group = sp.get("group") !== "0";
