@@ -8,10 +8,10 @@ import DeskLiveRail from "./desk/DeskLiveRail";
 import NewsFeed from "./desk/NewsFeed";
 import { CATEGORIES, COUNTRIES } from "@/lib/constants";
 import useDeskPreferences from "./desk/hooks/useDeskPreferences";
+import useDeskData from "./desk/hooks/useDeskData";
 import { LIVE, clamp } from "@/lib/live";
 import { fmtTime, longDate, shiftDate, todayStr } from "@/lib/format";
 
-const PAGE = 50;
 const CAT_NAME = Object.fromEntries(CATEGORIES.map((c) => [c.id, c.label]));
 const COUNTRY_NAME = Object.fromEntries(COUNTRIES.map((c) => [c.id, c.label]));
 const AUTO_LIVE_W = "clamp(520px, 40vw, 1400px)";
@@ -59,31 +59,17 @@ function DeskInner() {
   const [onlyAl, setOnlyAl] = useState(false);
   const [onlySource, setOnlySource] = useState(null); // {id, name}
 
-  const [res, setRes] = useState({ items: [], total: 0, hasMore: false, counts: [] });
-  const [loading, setLoading] = useState(true);
-  const [err, setErr] = useState("");
-  const [stale, setStale] = useState(false);
-  const [widgets, setWidgets] = useState(null);
-  const [refreshing, setRefreshing] = useState(false);
   const [lb, setLb] = useState(-1);
   const [dlg, setDlg] = useState("");
   const [toast, setToast] = useState("");
   const [justId, setJustId] = useState(null);
-  const [nowSec, setNowSec] = useState(() => Math.floor(Date.now() / 1000));
   const [wide, setWide] = useState(true);
   const [liveW, setLiveW] = useState(0);
 
-  const baseline = useRef(Math.floor(Date.now() / 1000));
-  const alertSince = useRef(baseline.current);
-  const reqId = useRef(0);
-  const resRef = useRef(res);
-  resRef.current = res;
   const toastTimer = useRef(null);
   const prevDate = useRef(null);
   const bodyRef = useRef(null);
   const railRef = useRef(null);
-  const srcKey = onlySource ? String(onlySource.id) : P.sources.join(",");
-  const TOPIC_NAME = useMemo(() => Object.fromEntries(topics.map((t) => [t.id, t.label])), [topics]);
 
   const say = useCallback((msg) => {
     setToast(msg);
@@ -92,6 +78,9 @@ function DeskInner() {
   }, []);
 
   const { prefs, topics, streams, theme, P, savePrefs, toggleIn, loadTopics, loadStreams, toggleTheme } = useDeskPreferences(say);
+  const srcKey = onlySource ? String(onlySource.id) : P.sources.join(",");
+  const TOPIC_NAME = useMemo(() => Object.fromEntries(topics.map((t) => [t.id, t.label])), [topics]);
+  const { res, setRes, resRef, loading, err, stale, widgets, refreshing, nowSec, baseline, load, loadWidgets, refresh } = useDeskData({ prefs, cat, onlySource, country, topic, qd, date, posted, srcKey, onlyAl, group, say });
 
   // ---- tema ve ekran genişliği ----
   useEffect(() => {
@@ -156,108 +145,10 @@ function DeskInner() {
     savePrefs({ liveWidth: clamp(base + step, LIVE.minW, LIVE.maxW) });
   };
 
-  // ---- haberleri yükle ----
-  const load = useCallback(
-    async ({ append = false, quiet = false, soft = false } = {}) => {
-      if (!prefs) return;
-      const id = ++reqId.current;
-      if (!quiet && !append) setLoading(true);
-      const offset = append ? resRef.current.items.length : 0;
-      const p = new URLSearchParams({
-        cat: onlySource || cat === "x" ? "" : cat,
-        kind: onlySource ? "" : cat === "x" ? "x" : "rss",
-        country, topic, q: qd, date, posted, src: srcKey, alerts: onlyAl ? "1" : "0", group: group ? "1" : "0",
-        offset: String(offset), limit: String(PAGE),
-      });
-      const r = await api("/api/items?" + p);
-      if (id !== reqId.current) return;
-      setLoading(false);
-      if (!r.ok) {
-        setErr(r.d.error || "Haberler yüklenemedi");
-        return;
-      }
-      setErr("");
-      if (append) {
-        setRes((prev) => ({ ...r.d, items: [...prev.items, ...r.d.items.filter((x) => !prev.items.some((y) => y.id === x.id))] }));
-      } else if (soft && resRef.current.items.length > PAGE) {
-        setRes((prev) => ({ ...prev, counts: r.d.counts }));
-        setStale(true);
-      } else {
-        setRes(r.d);
-        setStale(false);
-      }
-    },
-    [prefs, cat, onlySource, country, topic, qd, date, posted, srcKey, onlyAl, group]
-  );
-  useEffect(() => {
-    load();
-  }, [load]);
 
-  const loadWidgets = useCallback(async () => {
-    const r = await api("/api/widgets");
-    if (r.ok) setWidgets(r.d);
-    setNowSec(Math.floor(Date.now() / 1000));
-  }, []);
-
-  // ---- veri akışı: 5 dakikada bir kontrol; yalnızca gerçekten yenileme yapıldığında ağır listeleri tekrar yükle ----
-  const loadRef = useRef(load);
-  loadRef.current = load;
-  const pollAlerts = useCallback(async () => {
-    const r = await api("/api/new-alerts?since=" + alertSince.current);
-    if (!r.ok) return;
-    alertSince.current = r.d.now || alertSince.current;
-    if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
-    for (const it of r.d.items || []) {
-      const n = new Notification("🔔 " + it.alert.join(", "), { body: `${it.title} (${it.source})` });
-      n.onclick = () => {
-        window.open(it.link, "_blank");
-        n.close();
-      };
-    }
-  }, []);
-  useEffect(() => {
-    let alive = true;
-    let busy = false;
-    const cycle = async () => {
-      if (busy || document.hidden) return;
-      busy = true;
-      try {
-        const t = await post("/api/tick");
-        if (!alive) return;
-        if (t.ok && !t.d.fresh && !t.d.skipped) {
-          await Promise.all([loadWidgets(), loadRef.current({ quiet: true, soft: true })]);
-          if (!alive) return;
-          say("Haberler güncellendi");
-        }
-        await pollAlerts();
-      } finally {
-        busy = false;
-      }
-    };
-    const onVisible = () => !document.hidden && cycle();
-    loadWidgets();
-    cycle();
-    const id = setInterval(cycle, 300_000);
-    document.addEventListener("visibilitychange", onVisible);
-    return () => {
-      alive = false;
-      clearInterval(id);
-      document.removeEventListener("visibilitychange", onVisible);
-    };
-  }, [loadWidgets, pollAlerts, say]);
 
   // ---- işlemler ----
-  const refresh = async () => {
-    if (refreshing) return;
-    setRefreshing(true);
-    const r = await post("/api/refresh");
-    setRefreshing(false);
-    if (r.ok && r.d.skipped) say("Başka bir çekme sürüyor, birazdan güncellenir");
-    else if (r.ok) say(`${r.d.sources} kaynak tarandı · ${r.d.inserted} yeni haber${r.d.failed ? ` · ${r.d.failed} kaynakta hata` : ""}`);
-    else say(r.d.error || "Çekme başarısız");
-    await loadWidgets();
-    await load({ quiet: true });
-  };
+
   const afterSourceAdd = async () => {
     say("Yeni kaynak çekiliyor…");
     await refresh();
