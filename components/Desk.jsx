@@ -80,7 +80,7 @@ function DeskInner() {
   const { prefs, topics, streams, theme, P, savePrefs, toggleIn, loadTopics, loadStreams, toggleTheme } = useDeskPreferences(say);
   const srcKey = onlySource ? String(onlySource.id) : P.sources.join(",");
   const TOPIC_NAME = useMemo(() => Object.fromEntries(topics.map((t) => [t.id, t.label])), [topics]);
-  const { res, setRes, resRef, loading, err, stale, widgets, refreshing, nowSec, baseline, load, loadWidgets, refresh } = useDeskData({ prefs, cat, onlySource, country, topic, qd, date, posted, srcKey, onlyAl, group, say });
+  const { res, setRes, resRef, loading, err, stale, widgets, refreshing, nowSec, baseline, load, refresh } = useDeskData({ prefs, cat, onlySource, country, topic, qd, date, posted, srcKey, onlyAl, group, say });
 
   // ---- tema ve ekran genişliği ----
   useEffect(() => {
