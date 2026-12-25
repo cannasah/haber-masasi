@@ -138,6 +138,27 @@ function DeskInner() {
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
   };
+  const startSideResize = (e) => {
+    if (!bodyRef.current) return;
+    e.preventDefault();
+    const startX = e.clientX;
+    const body = bodyRef.current;
+    const startW = Number.parseInt(getComputedStyle(body).getPropertyValue("--side-w"), 10) || 340;
+    let last = startW;
+    const move = (ev) => {
+      last = clamp(startW + (startX - ev.clientX), 240, 680);
+      body.style.setProperty("--side-w", last + "px");
+    };
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      document.body.classList.remove("resizing");
+      savePrefs({ sideWidth: Math.round(last) });
+    };
+    document.body.classList.add("resizing");
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
   const resizeKey = (e) => {
     if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
     e.preventDefault();
@@ -235,7 +256,7 @@ function DeskInner() {
     <div className="desk">
       <DeskHeader P={P} savePrefs={savePrefs} refresh={refresh} refreshing={refreshing} lastRefresh={lastRefresh} fmtTime={fmtTime} failing={failing} setDlg={setDlg} openX={openX} toggleTheme={toggleTheme} theme={theme} logout={logout} />
 
-      <div className={"body" + (P.showLive ? " has-live" : "")} ref={bodyRef} style={{ "--live-w": P.liveWidth ? P.liveWidth + "px" : AUTO_LIVE_W }}>
+      <div className={"body" + (P.showLive ? " has-live" : "")} ref={bodyRef} style={{ "--live-w": P.liveWidth ? P.liveWidth + "px" : AUTO_LIVE_W, "--side-w": P.sideWidth ? P.sideWidth + "px" : "clamp(260px, 17vw, 560px)" }}>
         <DeskLiveRail P={P} streams={streams} savePrefs={savePrefs} setDlg={setDlg} liveW={liveW} railRef={railRef} startResize={startResize} resizeKey={resizeKey} />
 
         <main className="feed" aria-busy={loading}>
@@ -244,7 +265,12 @@ function DeskInner() {
           <NewsFeed onlySource={onlySource} clearSource={clearSource} q={q} date={date} longDate={longDate} res={res} posted={posted} allPosted={allPosted} stale={stale} load={load} err={err} loading={loading} emptyHint={emptyHint} handlers={handlers} favSet={favSet} TOPIC_NAME={TOPIC_NAME} CAT_NAME={CAT_NAME} COUNTRY_NAME={COUNTRY_NAME} baseline={baseline} justId={justId} setLb={setLb} />
         </main>
 
-        <DeskSidebar wide={wide} widgets={widgets} nowSec={nowSec} P={P} savePrefs={savePrefs} />
+        {P.showSidebar !== false && <>
+          <DeskSidebar wide={wide} widgets={widgets} nowSec={nowSec} P={P} savePrefs={savePrefs} />
+          <div className="side-resizer" role="separator" aria-orientation="vertical" tabIndex={0}
+            aria-label="Piyasalar ve dünya saatleri panelinin genişliği: sürükleyerek ayarla"
+            onPointerDown={startSideResize} />
+        </>}
       </div>
 
       <DeskDialogs lb={lb} imgItems={imgItems} setLb={setLb} dlg={dlg} setDlg={setDlg} afterSourceAdd={afterSourceAdd} topics={topics} load={load} loadTopics={loadTopics} P={P} savePrefs={savePrefs} onStreamsChanged={onStreamsChanged} />
