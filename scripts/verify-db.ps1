@@ -49,7 +49,7 @@ ORDER BY table_name;
 "@
 
 try {
-  & $psql --no-psqlrc --no-align --tuples-only --field-separator=" | " --set=ON_ERROR_STOP=1 --dbname $connectionString --command $sql
+  & $psql --no-psqlrc --no-align --tuples-only --field-separator " | " --set=ON_ERROR_STOP=1 --dbname $connectionString --command $sql
   if ($LASTEXITCODE -ne 0) { throw "Veritabanı kontrolü başarısız oldu (çıkış kodu: $LASTEXITCODE)." }
 }
 finally {
