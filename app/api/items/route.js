@@ -39,15 +39,15 @@ export const GET = wrap(async (req) => {
     const localTime = "(to_timestamp(i.published) AT TIME ZONE 'Europe/Istanbul')::time";
     if (fromTime && toTime) {
       params.push(fromTime, toTime);
-      const start = `${params.length - 1}::time`;
-      const end = `${params.length}::time`;
+      const start = `$${params.length - 1}::time`;
+      const end = `$${params.length}::time`;
       base.push(fromTime <= toTime ? `${localTime} >= ${start} AND ${localTime} <= ${end}` : `(${localTime} >= ${start} OR ${localTime} <= ${end})`);
     } else if (fromTime) {
       params.push(fromTime);
-      base.push(`${localTime} >= ${params.length}::time`);
+      base.push(`${localTime} >= $${params.length}::time`);
     } else {
       params.push(toTime);
-      base.push(`${localTime} <= ${params.length}::time`);
+      base.push(`${localTime} <= $${params.length}::time`);
     }
   }
   if (/^\d{4}-\d{2}-\d{2}$/.test(date)) {
