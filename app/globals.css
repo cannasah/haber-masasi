@@ -903,11 +903,12 @@ body .panel.live .live-settings .num:has(em) input { width: 100% !important; min
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);
-  opacity: .76;
+  opacity: .94;
   image-rendering: auto;
-  filter: drop-shadow(0 0 18px rgba(35,112,190,.10));
+  /* Kaynak harita çok koyu; lacivert fonda belirginleşmesi için aydınlat */
+  filter: brightness(3.4) contrast(1.12) drop-shadow(0 0 22px rgba(35,112,190,.20));
 }
 .login-map { display: none; }
 @media (max-width:760px) {
-  .login-map-image { width: 145%; max-width: none; max-height: 82%; opacity: .55; }
+  .login-map-image { width: 145%; max-width: none; max-height: 82%; opacity: .82; }
 }
