@@ -875,3 +875,19 @@ body { background-attachment: fixed; }
   .panel.live .live-settings .num input,
   .panel.live .live-settings .num:has(em) input { min-height: 32px; }
 }
+
+
+/* İnce ayar: %100 yakınlaştırmada kompakt haber tipografisi ve kaymayan zemin */
+body { background-attachment: fixed !important; }
+.desk { background-attachment: fixed !important; }
+.card { grid-template-columns: 52px minmax(0,1fr) minmax(90px,150px) 36px; gap: 9px; }
+.c-title { font-size: clamp(14px,.95rem,16px); line-height: 1.32; }
+.c-sum { font-size: 13.5px; line-height: 1.4; }
+.c-meta { font-size: 12px; }
+.day-h h2 { font-size: 20px; }
+.panel-h { font-size: 14px; }
+.hbtn { min-height: 36px; padding-inline: 9px; font-size: 12.5px; }
+.panel.live .live-settings { display: grid !important; grid-template-columns: repeat(3,minmax(0,1fr)) !important; }
+body .panel.live .live-settings .num { grid-template-columns: minmax(0,1fr) !important; }
+body .panel.live .live-settings .num input,
+body .panel.live .live-settings .num:has(em) input { width: 100% !important; min-width: 0; }
