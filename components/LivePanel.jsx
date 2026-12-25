@@ -104,7 +104,7 @@ function Num({ label, value, min, max, step = 1, suffix, placeholder, onCommit }
   );
 }
 
-/** Haber akışının solundaki canlı yayın alanı: 1-6 ekran, 1-3 sütun, genişlik sürüklenerek ya da rakamla ayarlanır. */
+/** Haber akışının solundaki canlı yayın alanı: 1-8 ekran, 1-3 sütun, genişlik sürüklenerek ya da rakamla ayarlanır. */
 export default function LivePanel({ P, streams, savePrefs, onManage, effectiveWidth }) {
   const [origin, setOrigin] = useState("");
   useEffect(() => setOrigin(window.location.origin), []);
