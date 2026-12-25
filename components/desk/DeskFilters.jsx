@@ -34,7 +34,7 @@ export default function DeskFilters({ P, savePrefs, setDlg, cat, setCat, onlySou
               </div>
 
                           <details className="filter-disclosure">
-                            <summary><Icon name="sliders" size={15} /> Diğer filtreler</summary>
+                            <summary><Icon name="sliders" size={16} /> Diğer filtreler</summary>
                             <div className="filter-disclosure-body">
                               <div className="time-range" role="group" aria-label="Saat aralığı">
                                 <span className="chips-l">Saat aralığı</span>
