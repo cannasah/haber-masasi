@@ -272,10 +272,9 @@ function DeskInner() {
                 <h2>Haber akışı</h2>
                 <span>Güncel haberler ve kaynak akışı</span>
               </div>
-              <button className="ibtn-s" type="button" onClick={() => setFeedCollapsed((v) => !v)}
-                aria-expanded={!feedCollapsed} aria-label={feedCollapsed ? "Haber akışını genişlet" : "Haber akışını daralt"}
-                title={feedCollapsed ? "Haber akışını genişlet" : "Haber akışını daralt"}>
-                <Icon name={feedCollapsed ? "chevron-down" : "chevron-up"} size={18} />
+              <button className="mini" type="button" onClick={() => setFeedCollapsed((v) => !v)}
+                aria-expanded={!feedCollapsed}>
+                {feedCollapsed ? "Göster" : "Daralt"}
               </button>
             </header>
             {!feedCollapsed && <div className="news-window">
