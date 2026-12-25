@@ -20,5 +20,6 @@
   "description": "El Turco 24: RSS ve X kaynaklarından yerel/ulusal haberleri, canlı yayınları ve piyasaları tek ekranda toplayan haber paneli",
   "engines": {
     "node": ">=20"
-  }
+  },
+  "type": "module"
 }
