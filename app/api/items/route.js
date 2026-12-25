@@ -34,7 +34,7 @@ export const GET = wrap(async (req) => {
   const params = [now() - RETENTION_HOURS * 3600];
   base.push("i.published >= $1");
   const foldedText = "lower(translate(i.title || ' ' || COALESCE(i.summary, ''), 'İIÇĞÖŞÜÂÎÛçğıöşüâîû', 'iicgosuaiucgiosuaiu'))";
-  base.push(`NOT (${foldedText} ~* '(sponsorlu[[:space:]]+(icerik|haber|yazi|gonderi)|((reklam|tanitim)[[:space:]]+(icerigi|haberi|yazisi))|advertorial|paid[[:space:]]+(post|content|promotion)|sponsored[[:space:]]+(content|post|article)|partner[[:space:]]+content|marka[[:space:]]+is[[:space:]]+birligi|ucretli[[:space:]]+ortaklik|amerikan[[:space:]]+futbolu|american[[:space:]]+football|super[[:space:]]+bowl|quarterback|touchdown|gridiron|(^|[^a-z])nfl([^a-z]|$))')`);
+  base.push(`NOT (${foldedText} ~* '(sponsorlu[[:space:]]+(icerik|haber|yazi|gonderi)|((reklam|tanitim)[[:space:]]+(icerigi|haberi|yazisi))|advertorial|paid[[:space:]]+(post|content|promotion|partnership)|paid[[:space:]]+partnership|sponsored[[:space:]]+(content|post|article)|sponsored[[:space:]]+by|ucretli[[:space:]]+reklam|brand[[:space:]]+partnership|partner[[:space:]]+content|marka[[:space:]]+is[[:space:]]+birligi|ucretli[[:space:]]+ortaklik|amerikan[[:space:]]+futbolu|american[[:space:]]+football|super[[:space:]]+bowl|quarterback|touchdown|gridiron|college[[:space:]]+football|ncaa[[:space:]]+football|(^|[^a-z])nfl([^a-z]|$))')`);
   if (fromTime || toTime) {
     const localTime = "(to_timestamp(i.published) AT TIME ZONE 'Europe/Istanbul')::time";
     if (fromTime && toTime) {
