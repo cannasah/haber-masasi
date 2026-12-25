@@ -5,6 +5,7 @@ import { Card } from "../Feed";
 
 export default function NewsFeed({ onlySource, clearSource, q, date, longDate, res, posted, allPosted, stale, load, err, loading, emptyHint, handlers, favSet, TOPIC_NAME, CAT_NAME, COUNTRY_NAME, baseline, justId, setLb }) {
   return (
+    <>
           {onlySource && (
             <div className="src-pill" role="status">
               <Icon name="rss" size={16} />
@@ -56,5 +57,6 @@ export default function NewsFeed({ onlySource, clearSource, q, date, longDate, r
               )}
             </>
           )}
+    </>
   );
 }
