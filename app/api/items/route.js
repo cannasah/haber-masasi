@@ -1,7 +1,7 @@
 import { query, now } from "@/lib/db";
 import { json, wrap, dayRange } from "@/lib/api";
 import { fold, cluster } from "@/lib/text";
-import { CATEGORY_IDS, COUNTRY_IDS } from "@/lib/config";
+import { CATEGORY_IDS, COUNTRY_IDS, RETENTION_HOURS } from "@/lib/config";
 import { authorize } from "@/lib/permissions";
 
 export const dynamic = "force-dynamic";
@@ -29,7 +29,8 @@ export const GET = wrap(async (req) => {
 
   // Tarih ve kaynak seçimi hem listeyi hem sayaçları etkiler
   const base = [];
-  const params = [];
+  const params = [now() - RETENTION_HOURS * 3600];
+  base.push("i.published >= $1");
   if (/^\d{4}-\d{2}-\d{2}$/.test(date)) {
     const [s, e] = dayRange(date);
     params.push(s, e);
@@ -79,14 +80,13 @@ export const GET = wrap(async (req) => {
     }
   }
   const W = where.length ? "WHERE " + where.join(" AND ") : "";
-  const windowSize = q || onlyAlerts ? 3000 : 1500; // en yeni eşleşmeler
 
   const [rowsR, countsR] = await Promise.all([
     query(
       `SELECT i.id,i.title,i.link,i.summary,i.image,i.topic,i.published,i.fetched,i.posted_at,
               s.id AS source_id, s.name AS source, s.kind, s.category, s.country
        FROM items i JOIN sources s ON s.id=i.source_id ${W}
-       ORDER BY i.published DESC, i.id DESC LIMIT ${windowSize}`,
+       ORDER BY i.published DESC, i.id DESC`,
       lp
     ),
     query(
@@ -100,9 +100,7 @@ export const GET = wrap(async (req) => {
   let rows = [];
   for (const r of rowsR.rows) {
     const text = fold(r.title + " " + r.summary);
-    if (terms.length && !terms.every((t) => text.includes(t))) continue;
     r.alert = kws.filter(([, f]) => text.includes(f)).map(([k]) => k);
-    if (onlyAlerts && !r.alert.length) continue;
     rows.push(r);
   }
   if (group) rows = cluster(rows);
