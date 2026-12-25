@@ -787,13 +787,13 @@ body.resizing { cursor: ns-resize !important; user-select: none; }
 /* Login world map — lightweight CSS/SVG motion, no external image or canvas */
 .login { background: #06152d; }
 .login-world { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; background: radial-gradient(ellipse at 52% 46%, rgba(18,76,145,.28), transparent 56%), linear-gradient(180deg,#06152d 0%,#071a35 72%,#061329 100%); }
-.login-world::before { content:""; position:absolute; inset:0; opacity:.25; background-image:linear-gradient(rgba(48,111,180,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(48,111,180,.12) 1px,transparent 1px); background-size:54px 54px; mask-image:linear-gradient(transparent,black 18%,black 82%,transparent); }
+.login-world::before { content:""; position:absolute; inset:0; z-index:0; opacity:.25; background-image:linear-gradient(rgba(48,111,180,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(48,111,180,.12) 1px,transparent 1px); background-size:54px 54px; mask-image:linear-gradient(transparent,black 18%,black 82%,transparent); }
 .login-map { position:absolute; inset:2% -4% 0; width:108%; height:96%; opacity:.92; }
 .map-routes path { stroke-dasharray:8 13; animation: route-flow 18s linear infinite; }
 .map-routes path:nth-child(even) { animation-direction:reverse; animation-duration:23s; }
 .map-points circle { fill:#ff5365; stroke:#ff9ca5; stroke-width:2; filter:drop-shadow(0 0 7px #ff5365); transform-box:fill-box; transform-origin:center; animation: point-pulse 3.2s ease-in-out infinite; }
 .map-points circle:nth-child(2n) { fill:#43a4ff; stroke:#8ac8ff; filter:drop-shadow(0 0 7px #2589ed); animation-delay:-1.5s; }
-.agency-tag { position:absolute; display:flex; align-items:center; gap:7px; color:#d9eaff; font-size:clamp(10px,.9vw,13px); font-weight:800; letter-spacing:.08em; text-shadow:0 2px 12px #000; opacity:.82; animation: agency-breathe 7s ease-in-out infinite; }
+.agency-tag { position:absolute; z-index:2; display:flex; align-items:center; gap:7px; color:#d9eaff; font-size:clamp(10px,.9vw,13px); font-weight:800; letter-spacing:.08em; text-shadow:0 2px 12px #000; opacity:.82; animation: agency-breathe 7s ease-in-out infinite; }
 .agency-tag i { width:7px; height:7px; border-radius:50%; background:#ff5365; box-shadow:0 0 12px #ff5365; }
 .tag-ap { left:13%; top:26%; animation-delay:-1s; }
 .tag-reuters { left:19%; top:43%; }
@@ -896,6 +896,8 @@ body .panel.live .live-settings .num:has(em) input { width: 100% !important; min
 /* Login: supplied transparent pixel-art world map */
 .login-map-image {
   position: absolute;
+  z-index: 1;
+  display: block;
   width: min(94vw, 1480px);
   height: auto;
   max-height: 94%;
@@ -903,10 +905,10 @@ body .panel.live .live-settings .num:has(em) input { width: 100% !important; min
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);
-  opacity: .94;
+  opacity: .88;
   image-rendering: auto;
-  /* Kaynak harita çok koyu; lacivert fonda belirginleşmesi için aydınlat */
-  filter: brightness(3.4) contrast(1.12) drop-shadow(0 0 22px rgba(35,112,190,.20));
+  /* Koyu gri pikselleri şeffaflığı bozmadan marka mavisine dönüştür */
+  filter: brightness(0) saturate(100%) invert(42%) sepia(80%) saturate(1000%) hue-rotate(176deg) brightness(96%) contrast(95%) drop-shadow(0 0 22px rgba(35,112,190,.24));
 }
 .login-map { display: none; }
 @media (max-width:760px) {
