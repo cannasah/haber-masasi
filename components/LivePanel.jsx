@@ -119,17 +119,17 @@ export default function LivePanel({ P, streams, savePrefs, onManage, effectiveWi
   };
   return (
     <section className="panel live" aria-label="Canlı yayın">
-      <div className="rail-h">
+      <div className="rail-h live-toolbar">
         <h2 className="panel-h">Canlı yayın</h2>
-        <button className="mini" onClick={onManage}><Icon name="plus" size={14} /> Yayınlar</button>
+        <div className="live-settings" role="group" aria-label="Canlı yayın ekran ve genişlik ayarları">
+          <Num label="Ekran" value={count} min={1} max={LIVE.maxTiles} onCommit={(n) => savePrefs({ liveCount: n })} />
+          <Num label="Sütun" value={cols} min={1} max={LIVE.maxCols} onCommit={(n) => savePrefs({ liveCols: n })} />
+          <Num label="Genişlik" value={P.liveWidth || ""} min={LIVE.minW} max={LIVE.maxW} step={10} suffix="px"
+            placeholder={effectiveWidth ? String(effectiveWidth) : "otomatik"} onCommit={(n) => savePrefs({ liveWidth: n })} />
+          <button className="mini live-reset" onClick={() => savePrefs({ liveWidth: 0, liveCols: LIVE.defaultCols, liveCount: LIVE.defaultTiles })} title="Boyutları varsayılana döndür">Sıfırla</button>
+        </div>
+        <button className="mini live-manage" onClick={onManage}><Icon name="plus" size={14} /> Yayınlar</button>
         <button className="ibtn-s" onClick={() => savePrefs({ showLive: false })} aria-label="Canlı yayın panelini kapat"><Icon name="x" size={16} /></button>
-      </div>
-      <div className="live-set" role="group" aria-label="Canlı yayın ayarları">
-        <Num label="Ekran" value={count} min={1} max={LIVE.maxTiles} onCommit={(n) => savePrefs({ liveCount: n })} />
-        <Num label="Sütun" value={cols} min={1} max={LIVE.maxCols} onCommit={(n) => savePrefs({ liveCols: n })} />
-        <Num label="Genişlik" value={P.liveWidth || ""} min={LIVE.minW} max={LIVE.maxW} step={10} suffix="px"
-          placeholder={effectiveWidth ? String(effectiveWidth) : "otomatik"} onCommit={(n) => savePrefs({ liveWidth: n })} />
-        <button className="mini" onClick={() => savePrefs({ liveWidth: 0, liveCols: LIVE.defaultCols, liveCount: LIVE.defaultTiles })} title="Boyutları varsayılana döndür">Sıfırla</button>
       </div>
       {streams.length === 0 && (
         <p className="muted small">Henüz yayın yok. «Yayınlar» düğmesinden bir YouTube canlı yayın linki ya da kanal adresi ekle.</p>
