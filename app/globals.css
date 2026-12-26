@@ -933,7 +933,7 @@ body .panel.live .live-settings .num:has(em) input { width: 100% !important; min
 .login-world .tag-aljazeera { left:66%;top:53%; }
 .login-world .tag-tass { left:68%;top:24%; }
 .login-world .tag-xinhua { left:78%;top:40%; }
-.login-world .tag-nhk { left:86%;top:43%; }
+.login-world .tag-nhk { left:82%;top:38%; }
 @media(max-width:760px) {
   .login-map-image { width:150%;height:90%;max-width:none;max-height:90%; }
   .login-world .agency-tag { padding:3px 5px;font-size:7px;gap:3px; }
@@ -977,6 +977,21 @@ body .panel.live .live-settings .num:has(em) input { width: 100% !important; min
 
 
 /* Login dünya haritası: hafif canlı ağ animasyonları */
+/* Harita arkasında yavaşça kayan, düşük kontrastlı atmosfer ışıkları */
+.login-world::before {
+  background-image:
+    radial-gradient(ellipse at 24% 34%, rgba(35, 112, 190, .16), transparent 34%),
+    radial-gradient(ellipse at 76% 62%, rgba(27, 91, 158, .13), transparent 38%),
+    linear-gradient(rgba(48,111,180,.10) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(48,111,180,.10) 1px,transparent 1px);
+  background-size: 150% 150%, 150% 150%, 54px 54px, 54px 54px;
+  background-position: 0% 0%, 100% 100%, 0 0, 0 0;
+  animation: world-ambient 32s ease-in-out infinite alternate;
+}
+@keyframes world-ambient {
+  0% { background-position: 0% 0%, 100% 100%, 0 0, 0 0; opacity: .18; }
+  100% { background-position: 100% 65%, 0% 25%, 27px 18px, 27px 18px; opacity: .34; }
+}
 .login-world::after {
   content: "";
   position: absolute;
@@ -1046,6 +1061,7 @@ body .panel.live .live-settings .num:has(em) input { width: 100% !important; min
   90%, 100% { transform: translate3d(55%, 0, 0); opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
+  .login-world::before,
   .login-world::after,
   .login-world .agency-tag,
   .login-world .agency-tag i,

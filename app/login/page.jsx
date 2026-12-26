@@ -55,7 +55,7 @@ export default function Login() {
         <span className="agency-tag tag-ap" title="Associated Press · New York">AP <i/></span>
         <span className="agency-tag tag-reuters" title="Reuters · London">REUTERS <i/></span>
         <span className="agency-tag tag-afp" title="Agence France-Presse · Paris">AFP <i/></span>
-        <span className="agency-tag tag-aa" title="Anadolu Ajansı · Ankara">ANADOLU <i/></span>
+        <span className="agency-tag tag-aa" title="Anadolu Ajansı · Ankara">AA <i/></span>
         <span className="agency-tag tag-dha" title="Demirören Haber Ajansı · İstanbul">DHA <i/></span>
         <span className="agency-tag tag-iha" title="İhlas Haber Ajansı · İstanbul">İHA <i/></span>
         <span className="agency-tag tag-bbc" title="BBC News · London">BBC <i/></span>
