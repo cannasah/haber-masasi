@@ -14,6 +14,7 @@ const NO_PREFS = {
   showMarkets: true,
   showClocks: true,
   showWeather: true,
+  workspaceMode: "all",
   sideWidth: 0,
   liveCount: LIVE.defaultTiles,
   liveCols: LIVE.defaultCols,

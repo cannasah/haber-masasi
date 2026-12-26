@@ -1,30 +1,75 @@
-# Haber Masası
+# Elturco24 Haber Masası
+
+**Elturco24 Haber Masası**, profesyonel bir haber merkezinin günlük izleme, takip ve editoryal koordinasyon ihtiyaçları için geliştirilen web tabanlı bir haber merkezi çalışma alanıdır. Haber akışını, haber kaynaklarını, canlı yayınları, piyasa verilerini ve dünya gündemini tek bir yönetim ekranında bir araya getirir.
+
+Uygulama; hızlı tarama, yoğun bilgi görünürlüğü ve kişiselleştirilebilir çalışma alanı ilkeleriyle tasarlanmıştır. Masaüstü kullanımında pencereler yeniden boyutlandırılabilir; haber akışı tek başına veya yardımcı panellerle birlikte görüntülenebilir.
+
+## Ürün özellikleri
+
+### Merkezi haber akışı
+- RSS ve tanımlı haber kaynaklarından içerik toplama ve tek akışta görüntüleme.
+- Başlık, spot, kaynak, yayın zamanı ve haber görselleriyle hızlı haber tarama.
+- Kategori, konu, ülke ve zaman aralığı gibi filtrelerle akışı daraltma.
+- Yinelenen ve editoryal açıdan ilgisiz içerikleri azaltmaya yönelik filtreleme seçenekleri.
+- Son 48 saatlik hareketli zaman penceresiyle güncel haber akışına odaklanma.
+- Haberlerin ortak çalışma havuzunda görüntülenmesi ve editoryal durumlarının takip edilmesi.
+
+### Canlı yayın merkezi
+- Bir çalışma alanında aynı anda 12 yayına kadar izleme.
+- Tek veya çift sütunlu yayın yerleşimi.
+- Yayın sayısı ve panel genişliğini ayarlama.
+- Yayın ekleme ve yayın seçimini yönetme.
+- Ses seviyesini yayın kartının üzerine gelindiğinde açılan yatay kontrolle düzenleme.
+
+### Piyasalar ve dünya gündemi
+- Piyasa verilerini ayrı ve boyutlandırılabilir panelde izleme.
+- Dünya saatlerini ve hava durumu bilgisini çalışma alanına ekleme.
+- Panelleri bağımsız açıp kapatma ve ekran düzenini ihtiyaca göre değiştirme.
+
+### Editoryal yönetim ve kullanıcı erişimi
+- Kullanıcı hesaplarını ve erişim yetkilerini yönetme.
+- Rol ve izin temelli erişim yaklaşımı.
+- Kullanıcıları aktif/pasif duruma alma ve hesap yönetimi.
+- Haber kaynaklarını, kaynak durumlarını ve uyarıları yönetme.
+
+### Çalışma alanı ve arayüz
+- Haber akışı odaklı görünüm ile tüm panellerin açık olduğu görünüm arasında geçiş.
+- Sürüklenebilir ve yeniden boyutlandırılabilir paneller.
+- Gece ve gündüz teması.
+- Son kullanılan çalışma alanı tercihlerinin saklanması.
+- Yoğun haber masası kullanımına uygun, sabit ve kompakt üst kontrol çubuğu.
+
+## Teknoloji ve dağıtım
+
+- **Uygulama:** Next.js
+- **Dağıtım:** Vercel
+- **Veritabanı:** Supabase üzerinde PostgreSQL
+- **Veri erişimi:** Uygulama sunucu tarafında PostgreSQL bağlantısı
+- **Kaynak entegrasyonu:** RSS ve uygulama içi kaynak yönetimi
 
 ## Ortam değişkenleri
 
-Vercel → Project → Settings → Environment Variables bölümünde:
+Vercel → Project → Settings → Environment Variables bölümünde, kullanılan ortama uygun değişkenleri tanımlayın.
 
-| Ad | Değer |
+| Değişken | Amaç |
 |---|---|
-| `ADMIN_USER` | İlk yönetici için benzersiz kullanıcı adı |
-| `ADMIN_PASS` | İlk yönetici için en az 12 karakterli güçlü parola |
-| `SESSION_SECRET` | En az 32 karakterlik, paroladan bağımsız rastgele gizli değer |
-| `CRON_SECRET` | Uzun rastgele bir metin |
-| `DATABASE_URL` | Supabase → Connect → Transaction pooler bağlantı adresi (`:6543`) |
+| `SUPABASE_DATABASE_URL` | Supabase PostgreSQL bağlantı adresi. Uygulama bu değişkene öncelik verir. |
+| `DATABASE_URL` | Alternatif PostgreSQL bağlantı adresi. |
+| `POSTGRES_URL` | Alternatif PostgreSQL bağlantı adresi. |
+| `ADMIN_USER` | İlk yönetici hesabı oluşturulurken kullanılacak kullanıcı adı. |
+| `ADMIN_PASS` | İlk yönetici hesabı oluşturulurken kullanılacak güçlü parola. |
+| `SESSION_SECRET` | Oturum güvenliği için bağımsız, uzun ve rastgele gizli değer. |
+| `CRON_SECRET` | Zamanlanmış görev uç noktalarının korunması için gizli değer. |
 
-İlk başarılı giriş sırasında, kullanıcı tablosu boşsa uygulama `ADMIN_USER` ve `ADMIN_PASS` değerlerinden yönetici hesabını oluşturur ve parolayı PBKDF2-SHA256 ile hash'leyerek saklar. Sonraki girişlerde kimlik doğrulama veritabanındaki kullanıcı hesabı üzerinden yapılır; ortam değişkenleri mevcut hesapların parolasını değiştirmez.
-
-`SESSION_SECRET`, oturum imzalama/güvenliği için ayrı tutulur. Kaynak koda veya sohbetlere eklenmemelidir. Oturumlar veritabanında saklanır; kullanıcı pasife alındığında veya oturum iptal edildiğinde geçersiz olur.
-
-> Bu aşamada ilk yönetici hesabının veritabanına taşınması ve veritabanı oturumları devrededir. Kullanıcı yönetimi ekranı ve API bazlı rol izinleri ayrı geliştirme paketinde tamamlanacaktır.
+İlk yönetici hesabının oluşturulması, mevcut kullanıcı kayıtları ve kimlik doğrulama davranışı uygulamanın sunucu tarafındaki kurulum akışına bağlıdır. Ortam değişkenleri kaynak koda veya herkese açık dokümantasyona gerçek değerleriyle eklenmemelidir. Parolalar ve gizli anahtarlar Git'e commit edilmemelidir.
 
 ## Veritabanı yedeği ve kurtarma
 
-Veritabanı yedeği uygulama kodundan bağımsız alınmalıdır. Böylece sağlayıcıya erişim kesilse bile son yedeğimiz bilgisayarımızda kalır.
+Veritabanı yedeği uygulama kodundan bağımsız alınmalıdır. Böylece sağlayıcıya erişim kesilse bile son yedek ayrı bir ortamda korunabilir.
 
 ### Windows'ta yedek alma
 
-1. PostgreSQL Command Line Tools (pg_dump ve pg_restore) kurulu olmalı.
+1. PostgreSQL Command Line Tools (`pg_dump` ve `pg_restore`) kurulu olmalı.
 2. Proje klasöründe PowerShell açın.
 3. Aşağıdaki komutu çalıştırın:
 
@@ -32,36 +77,35 @@ Veritabanı yedeği uygulama kodundan bağımsız alınmalıdır. Böylece sağl
 powershell -ExecutionPolicy Bypass -File .\scripts\backup-db.ps1
 ```
 
-4. İstendiğinde PostgreSQL bağlantı adresini yapıştırın. Giriş gizli tutulur; bağlantı adresini sohbetlere veya kaynak koda yazmayın.
-5. Script, yalnızca uygulamanın kullandığı `public` şemasını tarih damgalı özel biçimli `.dump` dosyasına alır ve `pg_restore --list` ile okunabilirliğini doğrular. Supabase'in `auth`, `storage` ve diğer yönetilen şemalarına dokunulmaz.
+4. İstendiğinde PostgreSQL bağlantı adresini girin. Bağlantı adresini sohbetlere veya kaynak koda yazmayın.
+5. Betik, uygulamanın kullandığı `public` şemasını tarih damgalı özel biçimli `.dump` dosyasına alır ve `pg_restore --list` ile okunabilirliğini doğrular.
 
-İsterseniz bağlantı adresini yalnızca açık PowerShell oturumu için `$env:NEON_DATABASE_URL` değişkenine atayabilirsiniz; bu durumda script tekrar sormaz. Terminali kapatınca oturum değişkeni kaybolur.
-
-Yedek dosyaları `backups/` klasörüne yazılır ve Git'e eklenmez. Dosyayı bilgisayardan ayrı, güvenli bir konumda da saklayın. Yedek almak için Neon'da erişimin açık olması gerekir.
+Yedek dosyaları `backups/` klasörüne yazılır ve Git'e eklenmez. Dosyayı bilgisayardan ayrı, güvenli bir konumda da saklayın.
 
 ### Tablo kayıt sayılarını kontrol etme
 
-Kaynak veya hedef veritabanında tablo kayıt sayılarını görmek için PowerShell'de çalıştırın:
+Kaynak veya hedef veritabanındaki tablo kayıt sayılarını görmek için PowerShell'de çalıştırın:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\\scripts\\verify-db.ps1
+powershell -ExecutionPolicy Bypass -File .\scripts\verify-db.ps1
 ```
 
-Bağlantı adresi gizli istemde girilir. Neon ve Supabase için komutu ayrı ayrı çalıştırıp çıktıları karşılaştırın. Taşıma sonrası tüm tablo sayıları ve uygulama girişi doğrulanmadan Vercel Production bağlantısını değiştirmeyin.
+Bağlantı adresi istendiğinde güvenli biçimde girilir. Taşıma öncesi ve sonrası çıktıları karşılaştırarak kayıt sayılarını doğrulayın.
 
-> Önemli: Bu betikler yedek alır ve kayıt sayılarını okur; veritabanına veri yazmaz. Supabase'e geri yükleme, hedefteki mevcut tablolar ve şema çakışmaları incelendikten sonra ayrı ve kontrollü adım olarak yapılmalıdır.
+### Yedekleme ve geri yükleme ilkeleri
 
-### Yedekleme sıklığı
+- Haftalık ve önemli değişikliklerden önce yedek alın.
+- Yedek dosyasının okunabilirliğini geri yükleme öncesinde doğrulayın.
+- Üretim veritabanında şema veya veri silen seçenekleri kontrol etmeden kullanmayın.
+- Yeni yedek doğrulanmadan eski yedekleri silmeyin.
+- Yedekleme ve geri yükleme işlemlerini üretim verisini koruyacak kontrollü adımlar olarak yürütün.
 
-- Haftada en az bir kez.
-- Kullanıcı/rol değişikliği veya önemli kaynak düzenlemesi öncesinde.
-- Veritabanı sağlayıcısı ya da şema geçişinden hemen önce ve sonra.
+## Proje
 
-Yedekleme işlemi veritabanından veri okuduğu için sağlayıcının ağ aktarımı kotasını kullanır. Bu nedenle gereksiz yere sık yedek almayın; kota durumunu takip edin. Kota engeli başladıktan sonra alınamayan yedeğin yerine geçmez.
+Kaynak kod: [github.com/cannasah/haber-masasi](https://github.com/cannasah/haber-masasi)
 
-### Geri yükleme ilkesi
+Canlı uygulama: [haber-masasi-cannasah.vercel.app](https://haber-masasi-cannasah.vercel.app)
 
-- Önce yedek dosyasının okunabilirliği doğrulanır.
-- Geri yükleme yalnızca hedef veritabanı ve hedef şema kesin olarak kontrol edildikten sonra yapılır.
-- Üretim veritabanında `--clean`, `--create` veya şema silme seçenekleri kullanılmaz.
-- Eski yedek, yeni yedek başarıyla doğrulanmadan silinmez.
+---
+
+*Elturco24 Haber Masası — Haber merkezinin gündemi tek ekrandan takip etmesi ve editoryal iş akışını yönetmesi için.*

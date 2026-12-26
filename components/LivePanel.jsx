@@ -85,21 +85,22 @@ function Tile({ i, s, streams, onPick, origin }) {
   );
 }
 
-function Num({ label, value, min, max, step = 1, suffix, placeholder, onCommit }) {
-  const [v, setV] = useState(value ?? "");
-  useEffect(() => setV(value ?? ""), [value]);
+function WidthControl({ value, min, max, onCommit }) {
+  const [draft, setDraft] = useState(value);
+  useEffect(() => setDraft(value), [value]);
   const commit = () => {
-    if (v === "" || Number.isNaN(Number(v))) return setV(value ?? "");
-    const n = clamp(Math.round(Number(v)), min, max);
-    setV(n);
-    if (n !== value) onCommit(n);
+    const next = clamp(Math.round(Number(draft) || value), min, max);
+    setDraft(next);
+    if (next !== value) onCommit(next);
   };
   return (
-    <label className="num">
-      <span>{label}</span>
-      <input type="number" inputMode="numeric" min={min} max={max} step={step} value={v} placeholder={placeholder}
-        onChange={(e) => setV(e.target.value)} onBlur={commit} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
-      {suffix && <em>{suffix}</em>}
+    <label className="live-width-control">
+      <span>Panel genişliği</span>
+      <input type="range" min={min} max={max} step="10" value={draft}
+        onChange={(e) => setDraft(Number(e.target.value))}
+        onPointerUp={commit} onKeyUp={commit} onBlur={commit}
+        aria-label="Canlı yayın paneli genişliği" />
+      <output>{draft}</output>
     </label>
   );
 }
@@ -107,9 +108,18 @@ function Num({ label, value, min, max, step = 1, suffix, placeholder, onCommit }
 /** Haber akışının solundaki canlı yayın alanı: 1-12 ekran, 1-4 sütun, genişlik sürüklenerek ya da rakamla ayarlanır. */
 export default function LivePanel({ P, streams, savePrefs, onManage, effectiveWidth }) {
   const [origin, setOrigin] = useState("");
+  const [settingsOpen, setSettingsOpen] = useState(false);
   useEffect(() => setOrigin(window.location.origin), []);
   const count = clamp(P.liveCount || LIVE.defaultTiles, 1, LIVE.maxTiles);
-  const cols = clamp(P.liveCols || LIVE.defaultCols, 1, LIVE.maxCols);
+  const cols = clamp(P.liveCols || LIVE.defaultCols, 1, 2);
+  const [countDirection, setCountDirection] = useState(count === 1 ? "increase" : "decrease");
+  useEffect(() => {
+    if (count === 1) setCountDirection("increase");
+    else if (count === LIVE.maxTiles) setCountDirection("decrease");
+  }, [count]);
+  const changeCount = () => savePrefs({
+    liveCount: countDirection === "increase" ? Math.min(LIVE.maxTiles, count + 1) : Math.max(1, count - 1),
+  });
   const slots = Array.from({ length: LIVE.maxTiles }, (_, i) => P.liveSlots?.[i] ?? null);
   const byId = new Map(streams.map((s) => [s.id, s]));
   const pick = (i, v) => {
@@ -120,18 +130,52 @@ export default function LivePanel({ P, streams, savePrefs, onManage, effectiveWi
   return (
     <section className="panel live" aria-label="Canlı yayın">
       <header className="live-toolbar">
-        <div className="live-title-row">
-          <h2 className="panel-h">Canlı yayın</h2>
-          <div className="live-actions">
-            <button className="mini live-manage" onClick={onManage}><Icon name="plus" size={14} /> Yayınlar</button>
-            <button className="ibtn-s" onClick={() => savePrefs({ showLive: false })} aria-label="Canlı yayın panelini kapat" title="Paneli kapat"><Icon name="x" size={16} /></button>
+        <div className="live-toolbar-row">
+          <div className="live-indicator" aria-label="Canlı yayın aktif">
+            <i aria-hidden="true" /><span>Canlı</span>
           </div>
-        </div>
-        <div className="live-settings" role="group" aria-label="Canlı yayın ekran ve genişlik ayarları">
-          <Num label="Ekran" value={count} min={1} max={LIVE.maxTiles} onCommit={(n) => savePrefs({ liveCount: n })} />
-          <Num label="Sütun" value={cols} min={1} max={LIVE.maxCols} onCommit={(n) => savePrefs({ liveCols: n })} />
-          <Num label="Genişlik" value={P.liveWidth || ""} min={LIVE.minW} max={LIVE.maxW} step={10} suffix="px"
-            placeholder={effectiveWidth ? String(effectiveWidth) : "otomatik"} onCommit={(n) => savePrefs({ liveWidth: n })} />
+          <div className="live-settings-anchor">
+            <button className={"live-settings-trigger" + (settingsOpen ? " on" : "")} type="button"
+              onClick={() => setSettingsOpen((v) => !v)} aria-expanded={settingsOpen}
+              aria-label="Canlı yayın düzen ayarları" title="Ekran, sütun ve genişlik ayarları">
+              <Icon name="settings" size={18} />
+            </button>
+            {settingsOpen && (
+              <div className="live-settings-popover" role="group" aria-label="Canlı yayın ayarları">
+                <div className="live-setting-line">
+                  <span>Yayın sayısı</span>
+                  <button className="live-count" type="button" onClick={changeCount}
+                    aria-label={countDirection === "increase" ? "Yayın sayısını artır" : "Yayın sayısını azalt"}
+                    title={countDirection === "increase" ? "Yayın sayısını artır" : "Yayın sayısını azalt"}>
+                    <Icon name={countDirection === "increase" ? "chevron-down" : "chevron-up"} size={16} />
+                    <output aria-live="polite">{count}</output>
+                  </button>
+                </div>
+                <div className="live-setting-line">
+                  <span>Sütun sayısı</span>
+                  <div className="live-columns" role="group" aria-label="Yayın sütun sayısı">
+                    <button type="button" className={cols === 1 ? "selected" : ""} aria-pressed={cols === 1}
+                      onClick={() => savePrefs({ liveCols: 1 })} title="Tek sütun" aria-label="Tek sütun">
+                      <Icon name="columns-one" size={18} />
+                    </button>
+                    <button type="button" className={cols === 2 ? "selected" : ""} aria-pressed={cols === 2}
+                      onClick={() => savePrefs({ liveCols: 2 })} title="İki sütun" aria-label="İki sütun">
+                      <Icon name="columns-two" size={18} />
+                    </button>
+                  </div>
+                </div>
+                <div className="live-setting-width">
+                  <WidthControl value={clamp(P.liveWidth || effectiveWidth || 700, LIVE.minW, LIVE.maxW)}
+                    min={LIVE.minW} max={LIVE.maxW} onCommit={(n) => savePrefs({ liveWidth: n })} />
+                </div>
+              </div>
+            )}
+          </div>
+          <button className="live-add" type="button" onClick={onManage} title="Yeni canlı yayın ekle">
+            <Icon name="plus" size={16} /><span>Yayın ekle</span>
+          </button>
+          <button className="ibtn-s live-close" type="button" onClick={() => savePrefs({ showLive: false })}
+            aria-label="Canlı yayın panelini kapat" title="Paneli kapat"><Icon name="x" size={16} /></button>
         </div>
       </header>
       {streams.length === 0 && (
@@ -142,63 +186,8 @@ export default function LivePanel({ P, streams, savePrefs, onManage, effectiveWi
           <Tile key={i} i={i} s={byId.get(slots[i])} streams={streams} onPick={pick} origin={origin} />
         ))}
       </div>
-      <p className="muted small">Genişliği panelin sağ kenarındaki çubuğu sürükleyerek de değiştirebilirsin. Yayınlar sessiz başlar; ses düğmesi videonun altındadır.</p>
-      <style jsx global>{`
-        .panel.live .live-toolbar { gap: 10px; }
-        .panel.live .live-title-row { min-height: 34px; }
-        .panel.live .live-title-row .panel-h { font-size: 16px; letter-spacing: -.01em; }
-        .panel.live .live-actions { gap: 6px; }
-        .panel.live .live-actions .live-manage { min-height: 34px; padding-inline: 11px; }
-        .panel.live .live-settings {
-          display: flex;
-          align-items: center;
-          gap: 7px;
-          padding: 7px;
-          border: 1px solid var(--line);
-          border-radius: 10px;
-          background: var(--surface);
-        }
-        .panel.live .live-settings .num {
-          display: grid;
-          grid-template-columns: auto 58px;
-          align-items: center;
-          gap: 8px;
-          min-height: 32px;
-          padding: 0 7px;
-          border-right: 1px solid var(--line);
-          color: var(--muted);
-          font-size: 12px;
-          font-weight: 650;
-        }
-        .panel.live .live-settings .num:last-of-type { border-right: 0; }
-        .panel.live .live-settings .num input {
-          width: 58px;
-          min-height: 30px;
-          border: 1px solid var(--line-strong);
-          border-radius: 7px;
-          background: var(--paper);
-          color: var(--ink);
-          text-align: center;
-          font-size: 13px;
-          font-weight: 650;
-        }
-        .panel.live .live-settings .num em { right: 7px; bottom: 7px; font-size: 10px; }
-        .panel.live .live-settings .num:has(em) { grid-template-columns: auto 76px; }
-        .panel.live .live-settings .num:has(em) input { width: 76px; padding-right: 22px; }
-        .panel.live .live-settings .live-reset { min-height: 30px; margin-left: auto; }
-        @media (max-width: 700px) {
-          .panel.live .live-settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-          .panel.live .live-settings .num,
-          .panel.live .live-settings .num:last-of-type {
-            grid-template-columns: minmax(0, 1fr) 64px;
-            border-right: 0;
-            padding: 2px 4px;
-          }
-          .panel.live .live-settings .num input,
-          .panel.live .live-settings .num:has(em) input { width: 100%; }
-          .panel.live .live-settings .live-reset { margin-left: 0; }
-        }
-      `}</style>
+      <p className="muted small">Genişliği kaydırıcıdan veya panelin sağ kenarındaki tutamaçtan ayarlayabilirsin. Yayınlar sessiz başlar; ses düğmesi videonun altındadır.</p>
+
     </section>
   );
 }
