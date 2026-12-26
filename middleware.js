@@ -29,5 +29,5 @@ export async function middleware(req) {
 
 export const config = {
   runtime: "nodejs",
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|robots.txt|world-map-login\\.png|(?:logo|favicon|icon|apple-touch-icon)[\\w-]*\\.(?:png|svg|ico|jpg|jpeg|webp)).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|robots.txt|world-map-login\\.png|world-map\\.png|(?:logo|favicon|icon|apple-touch-icon)[\\w-]*\\.(?:png|svg|ico|jpg|jpeg|webp)).*)"],
 };
