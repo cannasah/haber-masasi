@@ -893,24 +893,63 @@ body .panel.live .live-settings .num input,
 body .panel.live .live-settings .num:has(em) input { width: 100% !important; min-width: 0; }
 
 
-/* Login: supplied transparent pixel-art world map */
+/* Login: büyütülmüş harita ve coğrafi olarak dengelenmiş ajans etiketleri */
 .login-map-image {
   position: absolute;
   z-index: 1;
   display: block;
-  width: min(94vw, 1480px);
-  height: auto;
-  max-height: 94%;
+  width: min(104vw, 1800px);
+  height: 100%;
+  max-height: 100%;
   object-fit: contain;
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);
-  opacity: .88;
+  opacity: .92;
   image-rendering: auto;
-  /* Renk doğrudan PNG dosyasına işlendi; CSS filtresi kullanılmıyor. */
-  filter: drop-shadow(0 0 22px rgba(35,112,190,.24));
+  filter: drop-shadow(0 0 24px rgba(35,112,190,.28));
 }
 .login-map { display: none; }
+
+/* Etiketler kıta/şehir konumlarına göre dağıtıldı; Türkiye ajansları üst üste binmiyor. */
+.login-world .agency-tag {
+  z-index: 3;
+  gap: 6px;
+  padding: 5px 8px;
+  border: 1px solid rgba(91,153,218,.24);
+  border-radius: 5px;
+  background: rgba(5,20,43,.72);
+  box-shadow: 0 3px 14px rgba(0,0,0,.22);
+  color: #e1efff;
+  font-size: clamp(9px,.72vw,12px);
+  letter-spacing: .07em;
+  white-space: nowrap;
+  animation: agency-breathe 7s ease-in-out infinite;
+}
+.login-world .tag-ap { left: 23%; top: 37%; right: auto; }
+.login-world .tag-reuters { left: 43%; top: 27%; right: auto; }
+.login-world .tag-afp { left: 50%; top: 34%; right: auto; }
+.login-world .tag-aa { left: 60%; top: 41%; right: auto; }
+.login-world .tag-dha { left: 56%; top: 32%; right: auto; }
+.login-world .tag-iha { left: 65%; top: 36%; right: auto; }
+
 @media (max-width:760px) {
-  .login-map-image { width: 145%; max-width: none; max-height: 82%; opacity: .82; }
+  .login-map-image {
+    width: 160%;
+    max-width: none;
+    height: 90%;
+    max-height: 90%;
+    opacity: .9;
+  }
+  .login-world .agency-tag {
+    padding: 4px 6px;
+    font-size: 8px;
+    gap: 4px;
+  }
+  .login-world .tag-ap { left: 8%; top: 34%; }
+  .login-world .tag-reuters { left: 31%; top: 24%; }
+  .login-world .tag-afp { left: 43%; top: 31%; }
+  .login-world .tag-aa { left: 58%; top: 45%; }
+  .login-world .tag-dha { left: 53%; top: 36%; }
+  .login-world .tag-iha { left: 70%; top: 40%; }
 }
