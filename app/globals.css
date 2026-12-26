@@ -893,63 +893,49 @@ body .panel.live .live-settings .num input,
 body .panel.live .live-settings .num:has(em) input { width: 100% !important; min-width: 0; }
 
 
-/* Login: büyütülmüş harita ve coğrafi olarak dengelenmiş ajans etiketleri */
+/* Login: yüksek çözünürlüklü harita, coğrafi ajans/yayıncı yerleşimleri */
 .login-map-image {
-  position: absolute;
-  z-index: 1;
-  display: block;
-  width: min(104vw, 1800px);
-  height: 100%;
-  max-height: 100%;
-  object-fit: contain;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  opacity: .92;
-  image-rendering: auto;
-  filter: drop-shadow(0 0 24px rgba(35,112,190,.28));
+  position:absolute; z-index:1; display:block;
+  width:100%; height:100%; max-width:none; max-height:none;
+  object-fit:contain; left:50%; top:50%;
+  transform:translate(-50%,-50%); opacity:.94;
+  image-rendering:auto;
+  filter:drop-shadow(0 0 24px rgba(35,112,190,.28));
 }
-.login-map { display: none; }
-
-/* Etiketler kıta/şehir konumlarına göre dağıtıldı; Türkiye ajansları üst üste binmiyor. */
+.login-map { display:none; }
 .login-world .agency-tag {
-  z-index: 3;
-  gap: 6px;
-  padding: 5px 8px;
-  border: 1px solid rgba(91,153,218,.24);
-  border-radius: 5px;
-  background: rgba(5,20,43,.72);
-  box-shadow: 0 3px 14px rgba(0,0,0,.22);
-  color: #e1efff;
-  font-size: clamp(9px,.72vw,12px);
-  letter-spacing: .07em;
-  white-space: nowrap;
-  animation: agency-breathe 7s ease-in-out infinite;
+  z-index:3; display:flex; align-items:center; gap:5px;
+  padding:4px 7px; border:1px solid rgba(91,153,218,.25);
+  border-radius:4px; background:rgba(5,20,43,.78);
+  box-shadow:0 3px 14px rgba(0,0,0,.2);
+  color:#e1efff; font-size:clamp(8px,.62vw,10px);
+  font-weight:750; letter-spacing:.045em; white-space:nowrap;
+  animation:agency-breathe 7s ease-in-out infinite;
 }
-.login-world .tag-ap { left: 23%; top: 37%; right: auto; }
-.login-world .tag-reuters { left: 43%; top: 27%; right: auto; }
-.login-world .tag-afp { left: 50%; top: 34%; right: auto; }
-.login-world .tag-aa { left: 60%; top: 41%; right: auto; }
-.login-world .tag-dha { left: 56%; top: 32%; right: auto; }
-.login-world .tag-iha { left: 65%; top: 36%; right: auto; }
-
-@media (max-width:760px) {
-  .login-map-image {
-    width: 160%;
-    max-width: none;
-    height: 90%;
-    max-height: 90%;
-    opacity: .9;
-  }
-  .login-world .agency-tag {
-    padding: 4px 6px;
-    font-size: 8px;
-    gap: 4px;
-  }
-  .login-world .tag-ap { left: 8%; top: 34%; }
-  .login-world .tag-reuters { left: 31%; top: 24%; }
-  .login-world .tag-afp { left: 43%; top: 31%; }
-  .login-world .tag-aa { left: 58%; top: 45%; }
-  .login-world .tag-dha { left: 53%; top: 36%; }
-  .login-world .tag-iha { left: 70%; top: 40%; }
+.login-world .agency-tag i { width:5px;height:5px;flex:0 0 5px; }
+.login-world .tag-ap { left:22%;top:37%; }
+.login-world .tag-cnn { left:25%;top:45%; }
+.login-world .tag-nyt { left:28%;top:33%; }
+.login-world .tag-bloomberg { left:19%;top:29%; }
+.login-world .tag-wapo { left:29%;top:41%; }
+.login-world .tag-reuters { left:46%;top:26%; }
+.login-world .tag-bbc { left:43%;top:20%; }
+.login-world .tag-sky { left:40%;top:32%; }
+.login-world .tag-afp { left:50%;top:36%; }
+.login-world .tag-france24 { left:49%;top:43%; }
+.login-world .tag-guardian { left:37%;top:27%; }
+.login-world .tag-dpa { left:54%;top:28%; }
+.login-world .tag-dw { left:56%;top:34%; }
+.login-world .tag-efe { left:43%;top:44%; }
+.login-world .tag-aa { left:61%;top:39%; }
+.login-world .tag-dha { left:64%;top:32%; }
+.login-world .tag-iha { left:67%;top:44%; }
+.login-world .tag-aljazeera { left:66%;top:53%; }
+.login-world .tag-tass { left:68%;top:24%; }
+.login-world .tag-xinhua { left:78%;top:40%; }
+.login-world .tag-nhk { left:86%;top:43%; }
+@media(max-width:760px) {
+  .login-map-image { width:150%;height:90%;max-width:none;max-height:90%; }
+  .login-world .agency-tag { padding:3px 5px;font-size:7px;gap:3px; }
+  .login-world .agency-tag i { width:4px;height:4px;flex-basis:4px; }
 }

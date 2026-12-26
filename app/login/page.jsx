@@ -52,12 +52,27 @@ export default function Login() {
     <main className="login">
       <div className="login-world" aria-hidden="true">
         <img className="login-map-image" src="/world-map-login.png" alt="" />
-        <span className="agency-tag tag-ap">AP <i/></span>
-        <span className="agency-tag tag-reuters">REUTERS <i/></span>
-        <span className="agency-tag tag-afp">AFP <i/></span>
-        <span className="agency-tag tag-aa">AA <i/></span>
-        <span className="agency-tag tag-dha">DHA <i/></span>
-        <span className="agency-tag tag-iha">İHA <i/></span>
+        <span className="agency-tag tag-ap" title="New York">AP <i/></span>
+        <span className="agency-tag tag-reuters" title="London">REUTERS <i/></span>
+        <span className="agency-tag tag-afp" title="Paris">AFP <i/></span>
+        <span className="agency-tag tag-aa" title="Ankara">ANADOLU <i/></span>
+        <span className="agency-tag tag-dha" title="İstanbul">DHA <i/></span>
+        <span className="agency-tag tag-iha" title="İstanbul">İHA <i/></span>
+        <span className="agency-tag tag-bbc" title="London">BBC <i/></span>
+        <span className="agency-tag tag-cnn" title="Atlanta">CNN <i/></span>
+        <span className="agency-tag tag-aljazeera" title="Doha">AL JAZEERA <i/></span>
+        <span className="agency-tag tag-dw" title="Bonn">DW <i/></span>
+        <span className="agency-tag tag-france24" title="Paris">FRANCE 24 <i/></span>
+        <span className="agency-tag tag-sky" title="London">SKY NEWS <i/></span>
+        <span className="agency-tag tag-guardian" title="London">THE GUARDIAN <i/></span>
+        <span className="agency-tag tag-nyt" title="New York">THE NEW YORK TIMES <i/></span>
+        <span className="agency-tag tag-bloomberg" title="New York">BLOOMBERG <i/></span>
+        <span className="agency-tag tag-wapo" title="Washington">THE WASHINGTON POST <i/></span>
+        <span className="agency-tag tag-xinhua" title="Beijing">XINHUA <i/></span>
+        <span className="agency-tag tag-nhk" title="Tokyo">NHK <i/></span>
+        <span className="agency-tag tag-tass" title="Moscow">TASS <i/></span>
+        <span className="agency-tag tag-efe" title="Madrid">EFE <i/></span>
+        <span className="agency-tag tag-dpa" title="Berlin">DPA <i/></span>
         <span className="login-live-note"><b/> DÜNYA HABER AĞI <small>ANLIK AKIŞ</small></span>
       </div>
       <form className="login-card" onSubmit={submit}>
