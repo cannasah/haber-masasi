@@ -53,6 +53,7 @@ function CardView({ it, handlers, topicName, catName, countryName, isNew, showDa
       <div className="c-time">
         <time dateTime={new Date(it.published * 1000).toISOString()}>{fmtTime(it.published)}</time>
         {showDay && <span>{fmtDay(it.published)}</span>}
+        <Stamp on={posted} at={it.posted_at} just={just} onToggle={() => handlers.togglePosted(it)} />
       </div>
 
       <div className="c-body">
@@ -121,7 +122,6 @@ function CardView({ it, handlers, topicName, catName, countryName, isNew, showDa
         <div className="c-media empty" aria-hidden="true"><Icon name="image" size={22} /></div>
       )}
 
-      <Stamp on={posted} at={it.posted_at} just={just} onToggle={() => handlers.togglePosted(it)} />
     </article>
   );
 }

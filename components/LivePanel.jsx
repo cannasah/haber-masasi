@@ -108,6 +108,7 @@ function WidthControl({ value, min, max, onCommit }) {
 /** Haber akışının solundaki canlı yayın alanı: 1-12 ekran, 1-4 sütun, genişlik sürüklenerek ya da rakamla ayarlanır. */
 export default function LivePanel({ P, streams, savePrefs, onManage, effectiveWidth }) {
   const [origin, setOrigin] = useState("");
+  const [settingsOpen, setSettingsOpen] = useState(false);
   useEffect(() => setOrigin(window.location.origin), []);
   const count = clamp(P.liveCount || LIVE.defaultTiles, 1, LIVE.maxTiles);
   const cols = clamp(P.liveCols || LIVE.defaultCols, 1, 2);
@@ -131,37 +132,50 @@ export default function LivePanel({ P, streams, savePrefs, onManage, effectiveWi
       <header className="live-toolbar">
         <div className="live-toolbar-row">
           <div className="live-indicator" aria-label="Canlı yayın aktif">
-            <i aria-hidden="true" />
-            <span>Canlı</span>
+            <i aria-hidden="true" /><span>Canlı</span>
+          </div>
+          <div className="live-settings-anchor">
+            <button className={"live-settings-trigger" + (settingsOpen ? " on" : "")} type="button"
+              onClick={() => setSettingsOpen((v) => !v)} aria-expanded={settingsOpen}
+              aria-label="Canlı yayın düzen ayarları" title="Ekran, sütun ve genişlik ayarları">
+              <Icon name="settings" size={18} />
+            </button>
+            {settingsOpen && (
+              <div className="live-settings-popover" role="group" aria-label="Canlı yayın ayarları">
+                <div className="live-setting-line">
+                  <span>Yayın sayısı</span>
+                  <button className="live-count" type="button" onClick={changeCount}
+                    aria-label={countDirection === "increase" ? "Yayın sayısını artır" : "Yayın sayısını azalt"}
+                    title={countDirection === "increase" ? "Yayın sayısını artır" : "Yayın sayısını azalt"}>
+                    <Icon name={countDirection === "increase" ? "chevron-down" : "chevron-up"} size={16} />
+                    <output aria-live="polite">{count}</output>
+                  </button>
+                </div>
+                <div className="live-setting-line">
+                  <span>Sütun sayısı</span>
+                  <div className="live-columns" role="group" aria-label="Yayın sütun sayısı">
+                    <button type="button" className={cols === 1 ? "selected" : ""} aria-pressed={cols === 1}
+                      onClick={() => savePrefs({ liveCols: 1 })} title="Tek sütun" aria-label="Tek sütun">
+                      <Icon name="columns-one" size={18} />
+                    </button>
+                    <button type="button" className={cols === 2 ? "selected" : ""} aria-pressed={cols === 2}
+                      onClick={() => savePrefs({ liveCols: 2 })} title="İki sütun" aria-label="İki sütun">
+                      <Icon name="columns-two" size={18} />
+                    </button>
+                  </div>
+                </div>
+                <div className="live-setting-width">
+                  <WidthControl value={clamp(P.liveWidth || effectiveWidth || 700, LIVE.minW, LIVE.maxW)}
+                    min={LIVE.minW} max={LIVE.maxW} onCommit={(n) => savePrefs({ liveWidth: n })} />
+                </div>
+              </div>
+            )}
           </div>
           <button className="live-add" type="button" onClick={onManage} title="Yeni canlı yayın ekle">
             <Icon name="plus" size={16} /><span>Yayın ekle</span>
           </button>
-          <div className="live-columns" role="group" aria-label="Yayın sütun sayısı">
-            <button type="button" className={cols === 1 ? "selected" : ""} aria-pressed={cols === 1}
-              onClick={() => savePrefs({ liveCols: 1 })} title="Tek sütun" aria-label="Tek sütun">
-              <Icon name="columns-one" size={18} />
-            </button>
-            <button type="button" className={cols === 2 ? "selected" : ""} aria-pressed={cols === 2}
-              onClick={() => savePrefs({ liveCols: 2 })} title="İki sütun" aria-label="İki sütun">
-              <Icon name="columns-two" size={18} />
-            </button>
-          </div>
-          <button className="live-count" type="button"
-            onClick={changeCount}
-            aria-label={countDirection === "increase" ? "Yayın sayısını artır" : "Yayın sayısını azalt"}
-            title={countDirection === "increase" ? "Yayın sayısını artır" : "Yayın sayısını azalt"}>
-            <Icon name={countDirection === "increase" ? "chevron-down" : "chevron-up"} size={17} />
-            <output aria-live="polite">{count}</output>
-          </button>
           <button className="ibtn-s live-close" type="button" onClick={() => savePrefs({ showLive: false })}
-            aria-label="Canlı yayın panelini kapat" title="Paneli kapat">
-            <Icon name="x" size={16} />
-          </button>
-        </div>
-        <div className="live-width-row">
-          <WidthControl value={clamp(P.liveWidth || effectiveWidth || 700, LIVE.minW, LIVE.maxW)}
-            min={LIVE.minW} max={LIVE.maxW} onCommit={(n) => savePrefs({ liveWidth: n })} />
+            aria-label="Canlı yayın panelini kapat" title="Paneli kapat"><Icon name="x" size={16} /></button>
         </div>
       </header>
       {streams.length === 0 && (
