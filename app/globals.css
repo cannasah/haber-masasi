@@ -1120,3 +1120,19 @@ body .panel.live .live-settings .num:has(em) input { width: 100% !important; min
   .login-world .tag-dha { left: auto; right: 5%; }
   .login-world .tag-iha { left: auto; right: 4%; }
 }
+
+
+/* Login haritası: EFE ve F24 sol-alt bölgeye taşındı; ajans etiketlerindeki kutu zemini kaldırıldı */
+.login-world .tag-efe { left: 34%; top: 55%; }
+.login-world .tag-france24 { left: 42%; top: 61%; }
+.login-world .agency-tag {
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  text-shadow: 0 1px 5px rgba(3, 13, 29, .95), 0 0 12px rgba(3, 13, 29, .8);
+}
+@media (max-width: 760px) {
+  .login-world .tag-efe { left: 28%; top: 57%; }
+  .login-world .tag-france24 { left: 38%; top: 64%; }
+}
