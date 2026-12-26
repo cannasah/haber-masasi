@@ -1145,3 +1145,10 @@ body .panel.live .live-settings .num:has(em) input { width: 100% !important; min
   .login-world .tag-afp { left: 16%; top: 64%; }
   .login-world .tag-france24 { left: 30%; top: 73%; }
 }
+
+
+/* DW etiketini Avrupa kümesinde biraz sağa al */
+.login-world .tag-dw { left: 60%; }
+@media (max-width: 760px) {
+  .login-world .tag-dw { left: 60%; }
+}
