@@ -111,6 +111,14 @@ export default function LivePanel({ P, streams, savePrefs, onManage, effectiveWi
   useEffect(() => setOrigin(window.location.origin), []);
   const count = clamp(P.liveCount || LIVE.defaultTiles, 1, LIVE.maxTiles);
   const cols = clamp(P.liveCols || LIVE.defaultCols, 1, 2);
+  const [countDirection, setCountDirection] = useState(count === 1 ? "increase" : "decrease");
+  useEffect(() => {
+    if (count === 1) setCountDirection("increase");
+    else if (count === LIVE.maxTiles) setCountDirection("decrease");
+  }, [count]);
+  const changeCount = () => savePrefs({
+    liveCount: countDirection === "increase" ? Math.min(LIVE.maxTiles, count + 1) : Math.max(1, count - 1),
+  });
   const slots = Array.from({ length: LIVE.maxTiles }, (_, i) => P.liveSlots?.[i] ?? null);
   const byId = new Map(streams.map((s) => [s.id, s]));
   const pick = (i, v) => {
@@ -140,10 +148,10 @@ export default function LivePanel({ P, streams, savePrefs, onManage, effectiveWi
             </button>
           </div>
           <button className="live-count" type="button"
-            onClick={() => savePrefs({ liveCount: count === 1 ? 2 : count - 1 })}
-            aria-label={count === 1 ? "Yayın sayısını artır" : "Yayın sayısını azalt"}
-            title={count === 1 ? "Yayın sayısını artır" : "Yayın sayısını azalt"}>
-            <Icon name={count === 1 ? "chevron-down" : "chevron-up"} size={17} />
+            onClick={changeCount}
+            aria-label={countDirection === "increase" ? "Yayın sayısını artır" : "Yayın sayısını azalt"}
+            title={countDirection === "increase" ? "Yayın sayısını artır" : "Yayın sayısını azalt"}>
+            <Icon name={countDirection === "increase" ? "chevron-down" : "chevron-up"} size={17} />
             <output aria-live="polite">{count}</output>
           </button>
           <button className="ibtn-s live-close" type="button" onClick={() => savePrefs({ showLive: false })}
