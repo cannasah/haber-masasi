@@ -1136,3 +1136,12 @@ body .panel.live .live-settings .num:has(em) input { width: 100% !important; min
   .login-world .tag-efe { left: 28%; top: 57%; }
   .login-world .tag-france24 { left: 38%; top: 64%; }
 }
+
+
+/* AFP ve F24: haritanın sol-alt bölümüne daha belirgin taşıma */
+.login-world .tag-afp { left: 24%; top: 63%; }
+.login-world .tag-france24 { left: 35%; top: 71%; }
+@media (max-width: 760px) {
+  .login-world .tag-afp { left: 16%; top: 64%; }
+  .login-world .tag-france24 { left: 30%; top: 73%; }
+}
