@@ -1152,3 +1152,75 @@ body .panel.live .live-settings .num:has(em) input { width: 100% !important; min
 @media (max-width: 760px) {
   .login-world .tag-dw { left: 60%; }
 }
+
+
+/* Arayüz iyileştirmeleri: giriş kartı, sağ panel tutamacı, canlı yayın kontrolleri ve üst menü */
+.login-card { transform: translateY(clamp(18px, 3vh, 36px)); }
+@media (max-width: 760px) { .login-card { transform: translateY(12px); } }
+
+/* Sağ bilgi penceresi: tutamaç sol kenarda, metinlerin üzerine binmeden çalışır. */
+.side-resizer {
+  display: block !important; position: absolute; z-index: 24; top: 12px; bottom: 12px;
+  right: calc(var(--side-w) - 10px); width: 20px; padding: 0; border: 0;
+  background: transparent; cursor: col-resize; touch-action: none;
+}
+.side-resizer::after {
+  content: ""; position: absolute; top: 50%; left: 8px; width: 4px; height: 72px;
+  margin-top: -36px; border-radius: 99px; background: var(--line-strong);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--surface) 88%, transparent);
+  transition: background .15s, height .15s;
+}
+.side-resizer:hover::after, .side-resizer:focus-visible::after { height: 88px; margin-top: -44px; background: var(--brand); }
+@media (min-width: 1001px) {
+  .body { grid-template-columns: minmax(0,1fr); }
+  .body.has-side { grid-template-columns: minmax(0,1fr) minmax(250px,var(--side-w)); }
+  .body.has-live { grid-template-columns: minmax(300px,var(--live-w)) minmax(0,1fr); }
+  .body.has-live.has-side { grid-template-columns: minmax(300px,var(--live-w)) minmax(0,1fr) minmax(250px,var(--side-w)); }
+  .rail-l, .side { position: sticky; top: 58px; }
+  .side-resizer { display: block !important; }
+}
+@media (max-width: 1000px) { .side-resizer { display: none !important; } }
+
+/* Üst menü: işlevlerine göre gruplanmış, tutarlı ve kompakt kontrol yüzeyi. */
+.mast { padding: 7px clamp(10px, 1.2vw, 18px); }
+.mast-bar { justify-content: space-between; gap: 8px; }
+.mast-group {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 3px; padding: 3px;
+  border: 1px solid rgba(255,255,255,.13); border-radius: 13px; background: rgba(4,17,39,.16);
+}
+.hbtn {
+  min-height: 36px; padding: 0 10px; border: 1px solid transparent; border-radius: 9px;
+  gap: 6px; font-size: 12.5px; letter-spacing: .005em;
+  transition: background .15s, border-color .15s, transform .15s;
+}
+.hbtn .ic { opacity: .94; }
+.hbtn:hover:not(:disabled) { background: rgba(255,255,255,.13); border-color: rgba(255,255,255,.22); }
+.hbtn.on { background: rgba(255,255,255,.19); border-color: rgba(255,255,255,.25); box-shadow: inset 0 1px 0 rgba(255,255,255,.08); }
+.hbtn:active:not(:disabled) { transform: translateY(1px); }
+@media (max-width: 1000px) { .mast-bar { justify-content: center; } .mast-group { justify-content: center; } }
+@media (max-width: 760px) { .mast-group { gap: 2px; padding: 2px; } .hbtn { min-width: 38px; min-height: 38px; padding: 0 8px; } }
+
+/* Canlı yayın ayarları: sayı adımlayıcıları ve birim yazısız genişlik kaydırıcısı. */
+.panel.live .live-settings {
+  display: grid !important; grid-template-columns: minmax(112px,.9fr) minmax(112px,.9fr) minmax(150px,1.4fr);
+  align-items: stretch; gap: 8px; width: 100%; padding: 0; border: 0; background: transparent;
+}
+.panel.live .live-control {
+  display: grid; align-content: center; gap: 6px; min-width: 0; padding: 8px 10px;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--surface);
+  color: var(--muted); font-size: 11px; font-weight: 700; line-height: 1.2;
+}
+.panel.live .live-stepper { display: grid; grid-template-columns: 30px minmax(24px,1fr) 30px; align-items: center; gap: 5px; }
+.panel.live .live-stepper button {
+  display: grid; place-items: center; width: 30px; height: 30px; padding: 0;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--ink);
+}
+.panel.live .live-stepper button:hover:not(:disabled) { border-color: var(--brand); background: var(--brand-soft); color: var(--brand-text); }
+.panel.live .live-stepper button:disabled { opacity: .35; cursor: not-allowed; }
+.panel.live .live-stepper output { color: var(--ink); text-align: center; font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.panel.live .live-width-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.panel.live .live-width-head output { color: var(--ink); font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.panel.live .live-width input[type="range"] { width: 100%; min-width: 0; margin: 4px 0 2px; accent-color: var(--brand); cursor: ew-resize; }
+.panel.live .live-width small { color: var(--muted); font-size: 10px; font-weight: 500; }
+@media (max-width: 700px) { .panel.live .live-settings { grid-template-columns: repeat(2,minmax(0,1fr)); } .panel.live .live-width { grid-column: 1 / -1; } }
+@media (prefers-reduced-motion: reduce) { .hbtn { transition: none; } }

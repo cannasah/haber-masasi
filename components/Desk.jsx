@@ -147,25 +147,34 @@ function DeskInner() {
     window.addEventListener("pointerup", up);
   };
   const startSideResize = (e) => {
-    if (!bodyRef.current) return;
+    if (!bodyRef.current || e.button !== 0) return;
     e.preventDefault();
     const startX = e.clientX;
     const body = bodyRef.current;
-    const startW = body.querySelector(".side")?.getBoundingClientRect().width || 340;
+    const startW = body.querySelector(".side")?.getBoundingClientRect().width || P.sideWidth || 340;
     let last = startW;
     const move = (ev) => {
-      last = clamp(startW + (startX - ev.clientX), 240, 680);
+      last = clamp(startW + (startX - ev.clientX), 250, 680);
       body.style.setProperty("--side-w", last + "px");
     };
-    const up = () => {
+    const finish = () => {
       window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointerup", finish);
+      window.removeEventListener("pointercancel", finish);
       document.body.classList.remove("resizing");
       savePrefs({ sideWidth: Math.round(last) });
     };
     document.body.classList.add("resizing");
     window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", up);
+    window.addEventListener("pointerup", finish, { once: true });
+    window.addEventListener("pointercancel", finish, { once: true });
+  };
+  const sideResizeKey = (e) => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    e.preventDefault();
+    const current = P.sideWidth || bodyRef.current?.querySelector(".side")?.getBoundingClientRect().width || 340;
+    const delta = (e.shiftKey ? 80 : 20) * (e.key === "ArrowLeft" ? 1 : -1);
+    savePrefs({ sideWidth: clamp(current + delta, 250, 680) });
   };
   const resizeKey = (e) => {
     if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
@@ -316,6 +325,10 @@ function DeskInner() {
           </section>
         </main>
 
+        {hasSide && <div className="side-resizer" role="separator" aria-orientation="vertical" tabIndex={0}
+          aria-label="Sağ panellerin genişliğini ayarla; sürükle veya sağ/sol ok tuşlarını kullan"
+          aria-valuemin={250} aria-valuemax={680} aria-valuenow={P.sideWidth || undefined}
+          onPointerDown={startSideResize} onKeyDown={sideResizeKey} />}
         {hasSide && <DeskSidebar showMarkets={showMarkets} showClocks={showClocks} showWeather={showWeather}
           widgets={widgets} nowSec={nowSec} P={P} savePrefs={savePrefs} />}
       </div>

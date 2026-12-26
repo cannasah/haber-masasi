@@ -85,21 +85,39 @@ function Tile({ i, s, streams, onPick, origin }) {
   );
 }
 
-function Num({ label, value, min, max, step = 1, suffix, placeholder, onCommit }) {
-  const [v, setV] = useState(value ?? "");
-  useEffect(() => setV(value ?? ""), [value]);
+function Stepper({ label, value, min, max, onCommit }) {
+  return (
+    <div className="live-control">
+      <span>{label}</span>
+      <div className="live-stepper">
+        <button type="button" aria-label={label + " azalt"} disabled={value <= min} onClick={() => onCommit(Math.max(min, value - 1))}>
+          <Icon name="minus" size={14} />
+        </button>
+        <output aria-live="polite">{value}</output>
+        <button type="button" aria-label={label + " artır"} disabled={value >= max} onClick={() => onCommit(Math.min(max, value + 1))}>
+          <Icon name="plus" size={14} />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function WidthControl({ value, min, max, onCommit }) {
+  const [draft, setDraft] = useState(value);
+  useEffect(() => setDraft(value), [value]);
   const commit = () => {
-    if (v === "" || Number.isNaN(Number(v))) return setV(value ?? "");
-    const n = clamp(Math.round(Number(v)), min, max);
-    setV(n);
-    if (n !== value) onCommit(n);
+    const next = clamp(Math.round(Number(draft) || value), min, max);
+    setDraft(next);
+    if (next !== value) onCommit(next);
   };
   return (
-    <label className="num">
-      <span>{label}</span>
-      <input type="number" inputMode="numeric" min={min} max={max} step={step} value={v} placeholder={placeholder}
-        onChange={(e) => setV(e.target.value)} onBlur={commit} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
-      {suffix && <em>{suffix}</em>}
+    <label className="live-control live-width">
+      <span className="live-width-head"><span>Genişlik</span><output>{draft}</output></span>
+      <input type="range" min={min} max={max} step="10" value={draft}
+        onChange={(e) => setDraft(Number(e.target.value))}
+        onPointerUp={commit} onKeyUp={commit} onBlur={commit}
+        aria-label="Canlı yayın paneli genişliği" />
+      <small>Kaydırarak ayarla</small>
     </label>
   );
 }
@@ -128,10 +146,10 @@ export default function LivePanel({ P, streams, savePrefs, onManage, effectiveWi
           </div>
         </div>
         <div className="live-settings" role="group" aria-label="Canlı yayın ekran ve genişlik ayarları">
-          <Num label="Ekran" value={count} min={1} max={LIVE.maxTiles} onCommit={(n) => savePrefs({ liveCount: n })} />
-          <Num label="Sütun" value={cols} min={1} max={LIVE.maxCols} onCommit={(n) => savePrefs({ liveCols: n })} />
-          <Num label="Genişlik" value={P.liveWidth || ""} min={LIVE.minW} max={LIVE.maxW} step={10} suffix="px"
-            placeholder={effectiveWidth ? String(effectiveWidth) : "otomatik"} onCommit={(n) => savePrefs({ liveWidth: n })} />
+          <Stepper label="Ekran" value={count} min={1} max={LIVE.maxTiles} onCommit={(n) => savePrefs({ liveCount: n })} />
+          <Stepper label="Sütun" value={cols} min={1} max={LIVE.maxCols} onCommit={(n) => savePrefs({ liveCols: n })} />
+          <WidthControl value={clamp(P.liveWidth || effectiveWidth || 700, LIVE.minW, LIVE.maxW)}
+            min={LIVE.minW} max={LIVE.maxW} onCommit={(n) => savePrefs({ liveWidth: n })} />
         </div>
       </header>
       {streams.length === 0 && (
@@ -142,63 +160,8 @@ export default function LivePanel({ P, streams, savePrefs, onManage, effectiveWi
           <Tile key={i} i={i} s={byId.get(slots[i])} streams={streams} onPick={pick} origin={origin} />
         ))}
       </div>
-      <p className="muted small">Genişliği panelin sağ kenarındaki çubuğu sürükleyerek de değiştirebilirsin. Yayınlar sessiz başlar; ses düğmesi videonun altındadır.</p>
-      <style jsx global>{`
-        .panel.live .live-toolbar { gap: 10px; }
-        .panel.live .live-title-row { min-height: 34px; }
-        .panel.live .live-title-row .panel-h { font-size: 16px; letter-spacing: -.01em; }
-        .panel.live .live-actions { gap: 6px; }
-        .panel.live .live-actions .live-manage { min-height: 34px; padding-inline: 11px; }
-        .panel.live .live-settings {
-          display: flex;
-          align-items: center;
-          gap: 7px;
-          padding: 7px;
-          border: 1px solid var(--line);
-          border-radius: 10px;
-          background: var(--surface);
-        }
-        .panel.live .live-settings .num {
-          display: grid;
-          grid-template-columns: auto 58px;
-          align-items: center;
-          gap: 8px;
-          min-height: 32px;
-          padding: 0 7px;
-          border-right: 1px solid var(--line);
-          color: var(--muted);
-          font-size: 12px;
-          font-weight: 650;
-        }
-        .panel.live .live-settings .num:last-of-type { border-right: 0; }
-        .panel.live .live-settings .num input {
-          width: 58px;
-          min-height: 30px;
-          border: 1px solid var(--line-strong);
-          border-radius: 7px;
-          background: var(--paper);
-          color: var(--ink);
-          text-align: center;
-          font-size: 13px;
-          font-weight: 650;
-        }
-        .panel.live .live-settings .num em { right: 7px; bottom: 7px; font-size: 10px; }
-        .panel.live .live-settings .num:has(em) { grid-template-columns: auto 76px; }
-        .panel.live .live-settings .num:has(em) input { width: 76px; padding-right: 22px; }
-        .panel.live .live-settings .live-reset { min-height: 30px; margin-left: auto; }
-        @media (max-width: 700px) {
-          .panel.live .live-settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-          .panel.live .live-settings .num,
-          .panel.live .live-settings .num:last-of-type {
-            grid-template-columns: minmax(0, 1fr) 64px;
-            border-right: 0;
-            padding: 2px 4px;
-          }
-          .panel.live .live-settings .num input,
-          .panel.live .live-settings .num:has(em) input { width: 100%; }
-          .panel.live .live-settings .live-reset { margin-left: 0; }
-        }
-      `}</style>
+      <p className="muted small">Genişliği kaydırıcıdan veya panelin sağ kenarındaki tutamaçtan ayarlayabilirsin. Yayınlar sessiz başlar; ses düğmesi videonun altındadır.</p>
+
     </section>
   );
 }
