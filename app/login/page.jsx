@@ -51,7 +51,7 @@ export default function Login() {
   return (
     <main className="login">
       <div className="login-world" aria-hidden="true">
-        <img className="login-map-image" src="/world-map-login.png" alt="" />
+        <img className="login-map-image" src="/world-map.png" alt="" />
         <span className="agency-tag tag-ap" title="New York">AP <i/></span>
         <span className="agency-tag tag-reuters" title="London">REUTERS <i/></span>
         <span className="agency-tag tag-afp" title="Paris">AFP <i/></span>
