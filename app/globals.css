@@ -1109,3 +1109,14 @@ body .panel.live .live-settings .num:has(em) input { width: 100% !important; min
     inset: -8px;
   }
 }
+
+
+/* Login haritası: Türkiye ajans kümesini sağdaki boş alana yaklaştır */
+.login-world .tag-aa { left: 64%; }
+.login-world .tag-dha { left: 68%; }
+.login-world .tag-iha { left: 71%; }
+@media (max-width: 760px) {
+  .login-world .tag-aa { left: auto; right: 8%; }
+  .login-world .tag-dha { left: auto; right: 5%; }
+  .login-world .tag-iha { left: auto; right: 4%; }
+}
