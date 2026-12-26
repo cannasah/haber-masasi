@@ -1224,3 +1224,66 @@ body .panel.live .live-settings .num:has(em) input { width: 100% !important; min
 .panel.live .live-width small { color: var(--muted); font-size: 10px; font-weight: 500; }
 @media (max-width: 700px) { .panel.live .live-settings { grid-template-columns: repeat(2,minmax(0,1fr)); } .panel.live .live-width { grid-column: 1 / -1; } }
 @media (prefers-reduced-motion: reduce) { .hbtn { transition: none; } }
+
+
+/* Canlı yayın üst kontrol şeridi: canlı durumu, ekleme, sütun ve yayın sayısı */
+.panel.live .live-toolbar { display: grid; gap: 8px; min-width: 0; }
+.panel.live .live-toolbar-row {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+  min-width: 0; width: 100%;
+}
+.panel.live .live-indicator {
+  display: inline-flex; align-items: center; gap: 8px; margin-right: 4px;
+  color: #f04452; font-size: 13px; font-weight: 850; letter-spacing: .025em;
+}
+.panel.live .live-indicator i {
+  position: relative; display: inline-block; width: 8px; height: 8px; flex: 0 0 8px;
+  border-radius: 50%; background: #f04452; box-shadow: 0 0 0 3px rgba(240,68,82,.13), 0 0 12px rgba(240,68,82,.65);
+  animation: live-status-pulse 1.6s ease-in-out infinite;
+}
+@keyframes live-status-pulse { 0%,100% { opacity:.65; transform:scale(.86); } 50% { opacity:1; transform:scale(1.12); } }
+.panel.live .live-add {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 34px; padding: 0 11px; border: 1px solid var(--line-strong);
+  border-radius: 9px; background: var(--surface); color: var(--ink);
+  font-size: 12px; font-weight: 700; cursor: pointer; transition: .15s ease;
+}
+.panel.live .live-add:hover { border-color: var(--brand); background: var(--brand-soft); color: var(--brand-text); }
+.panel.live .live-columns {
+  display: inline-flex; align-items: center; gap: 3px; padding: 3px;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--surface);
+}
+.panel.live .live-columns button {
+  display: grid; place-items: center; width: 32px; height: 28px; padding: 0;
+  border: 0; border-radius: 7px; background: transparent; color: var(--muted); cursor: pointer;
+}
+.panel.live .live-columns button.selected { background: var(--brand-soft); color: var(--brand-text); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand) 35%, transparent); }
+.panel.live .live-count {
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  min-width: 56px; height: 36px; margin-left: auto; padding: 0 9px;
+  border: 1px solid var(--line-strong); border-radius: 10px;
+  background: var(--surface); color: var(--ink); cursor: pointer;
+  font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums;
+}
+.panel.live .live-count:hover { border-color: var(--brand); background: var(--brand-soft); color: var(--brand-text); }
+.panel.live .live-count output { min-width: 12px; text-align: center; }
+.panel.live .live-close { flex: 0 0 auto; }
+.panel.live .live-width-row { display: flex; align-items: center; min-width: 0; }
+.panel.live .live-width-control {
+  display: grid; grid-template-columns: auto minmax(100px,1fr) 42px;
+  align-items: center; gap: 9px; width: min(100%, 390px);
+  color: var(--muted); font-size: 10.5px; font-weight: 650;
+}
+.panel.live .live-width-control input { width: 100%; min-width: 0; margin: 0; accent-color: var(--brand); cursor: ew-resize; }
+.panel.live .live-width-control output { color: var(--ink); text-align: right; font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums; }
+@media (max-width: 520px) {
+  .panel.live .live-toolbar-row { gap: 6px; }
+  .panel.live .live-indicator { margin-right: 0; }
+  .panel.live .live-add { padding-inline: 8px; }
+  .panel.live .live-width-control { grid-template-columns: 1fr 2fr 36px; gap: 6px; }
+}
+@media (prefers-reduced-motion: reduce) { .panel.live .live-indicator i { animation: none; } }
+
+/* Sağ panel boyutlandırma tutamacı: panelin üzerine binmeyecek şekilde dışa/sola alındı. */
+.side-resizer { right: calc(var(--side-w) + 8px) !important; width: 20px !important; z-index: 30 !important; }
+.side-resizer::after { left: 8px !important; }
