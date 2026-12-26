@@ -1290,7 +1290,7 @@ body .panel.live .live-settings .num:has(em) input { width: 100% !important; min
 
 
 /* ET24 üst çalışma çubuğu: marka, panel kısayolları ve hesap işlemleri */
-.mast { position:relative; z-index:40; padding:8px clamp(12px,1.3vw,22px); }
+.mast { position:sticky; top:0; z-index:40; padding:8px clamp(12px,1.3vw,22px); }
 .mast-bar {
   display:grid; grid-template-columns:minmax(190px,.9fr) auto minmax(360px,1.25fr);
   align-items:center; gap:clamp(10px,1.4vw,22px); width:100%; max-width:none;
