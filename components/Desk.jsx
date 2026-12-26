@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import DeskHeader from "./DeskHeader";
+import Icon from "./Icon";
 import DeskFilters from "./desk/DeskFilters";
 import DeskSidebar from "./desk/DeskSidebar";
 import DeskDialogs from "./desk/DeskDialogs";
@@ -53,6 +54,8 @@ function DeskInner() {
   const [country, setCountry] = useState("");
   const [topic, setTopic] = useState("");
   const [date, setDate] = useState(todayStr);
+  const [fromTime, setFromTime] = useState("");
+  const [toTime, setToTime] = useState("");
   const [posted, setPosted] = useState("all");
   const [q, setQ] = useState("");
   const [qd, setQd] = useState("");
@@ -71,6 +74,7 @@ function DeskInner() {
   const prevDate = useRef(null);
   const bodyRef = useRef(null);
   const railRef = useRef(null);
+  const newsWindowRef = useRef(null);
 
   const say = useCallback((msg) => {
     setToast(msg);
@@ -79,9 +83,13 @@ function DeskInner() {
   }, []);
 
   const { prefs, topics, streams, theme, P, savePrefs, toggleIn, loadTopics, loadStreams, toggleTheme } = useDeskPreferences(say);
+  const showMarkets = P.showMarkets !== false;
+  const showClocks = P.showClocks !== false;
+  const showWeather = P.showWeather !== false;
+  const hasSide = showMarkets || showClocks || showWeather;
   const srcKey = onlySource ? String(onlySource.id) : P.sources.join(",");
   const TOPIC_NAME = useMemo(() => Object.fromEntries(topics.map((t) => [t.id, t.label])), [topics]);
-  const { res, setRes, resRef, loading, err, stale, widgets, refreshing, nowSec, baseline, load, refresh } = useDeskData({ prefs, cat, onlySource, country, topic, qd, date, posted, srcKey, onlyAl, group, say });
+  const { res, setRes, resRef, loading, err, stale, widgets, refreshing, nowSec, baseline, load, refresh } = useDeskData({ prefs, cat, onlySource, country, topic, qd, date, posted, srcKey, onlyAl, group, fromTime, toTime, say });
 
   // ---- tema ve ekran genişliği ----
   useEffect(() => {
@@ -138,12 +146,63 @@ function DeskInner() {
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
   };
+  const startSideResize = (e) => {
+    if (!bodyRef.current) return;
+    e.preventDefault();
+    const startX = e.clientX;
+    const body = bodyRef.current;
+    const startW = body.querySelector(".side")?.getBoundingClientRect().width || 340;
+    let last = startW;
+    const move = (ev) => {
+      last = clamp(startW + (startX - ev.clientX), 240, 680);
+      body.style.setProperty("--side-w", last + "px");
+    };
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      document.body.classList.remove("resizing");
+      savePrefs({ sideWidth: Math.round(last) });
+    };
+    document.body.classList.add("resizing");
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
   const resizeKey = (e) => {
     if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
     e.preventDefault();
     const base = P.liveWidth || liveW || 700;
     const step = (e.shiftKey ? 100 : 20) * (e.key === "ArrowRight" ? 1 : -1);
     savePrefs({ liveWidth: clamp(base + step, LIVE.minW, LIVE.maxW) });
+  };
+
+  // Haber penceresinin yüksekliği sürüklenerek ayarlanır ve kullanıcı tercihine kaydedilir.
+  const startNewsResize = (e) => {
+    if (!newsWindowRef.current) return;
+    e.preventDefault();
+    const startY = e.clientY;
+    const startH = newsWindowRef.current.getBoundingClientRect().height;
+    const maxH = Math.max(280, window.innerHeight - 160);
+    let last = startH;
+    const move = (ev) => {
+      last = clamp(startH + (ev.clientY - startY), 280, maxH);
+      if (newsWindowRef.current) newsWindowRef.current.style.height = `${last}px`;
+    };
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      document.body.classList.remove("resizing");
+      savePrefs({ newsHeight: Math.round(last) });
+    };
+    document.body.classList.add("resizing");
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
+  const resizeNewsKey = (e) => {
+    if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+    e.preventDefault();
+    const base = P.newsHeight || newsWindowRef.current?.getBoundingClientRect().height || 520;
+    const step = (e.shiftKey ? 100 : 24) * (e.key === "ArrowDown" ? 1 : -1);
+    savePrefs({ newsHeight: clamp(base + step, 280, Math.max(280, window.innerHeight - 160)) });
   };
 
 
@@ -235,16 +294,30 @@ function DeskInner() {
     <div className="desk">
       <DeskHeader P={P} savePrefs={savePrefs} refresh={refresh} refreshing={refreshing} lastRefresh={lastRefresh} fmtTime={fmtTime} failing={failing} setDlg={setDlg} openX={openX} toggleTheme={toggleTheme} theme={theme} logout={logout} />
 
-      <div className={"body" + (P.showLive ? " has-live" : "")} ref={bodyRef} style={{ "--live-w": P.liveWidth ? P.liveWidth + "px" : AUTO_LIVE_W }}>
+      <div className={"body" + (P.showLive ? " has-live" : "") + (hasSide ? " has-side" : "")} ref={bodyRef} style={{ "--live-w": P.liveWidth ? P.liveWidth + "px" : AUTO_LIVE_W, "--side-w": P.sideWidth ? P.sideWidth + "px" : "clamp(260px, 17vw, 560px)" }}>
         <DeskLiveRail P={P} streams={streams} savePrefs={savePrefs} setDlg={setDlg} liveW={liveW} railRef={railRef} startResize={startResize} resizeKey={resizeKey} />
 
         <main className="feed" aria-busy={loading}>
-          <DeskFilters P={P} savePrefs={savePrefs} setDlg={setDlg} cat={cat} setCat={setCat} onlySource={onlySource} clearSource={clearSource} all={all} xTotal={xTotal} byCat={byCat} date={date} setDate={setDate} today={today} posted={posted} setPosted={setPosted} allN={allN} allPosted={allPosted} q={q} setQ={setQ} group={group} setGroup={setGroup} countryList={countryList} country={country} setCountry={setCountry} byCountry={byCountry} topicOrder={topicOrder} byTopic={byTopic} topicTotal={topicTotal} onlyAl={onlyAl} setOnlyAl={setOnlyAl} topic={topic} setTopic={setTopic} TOPIC_NAME={TOPIC_NAME} COUNTRY_NAME={COUNTRY_NAME} toggleIn={toggleIn} />
+          <DeskFilters P={P} savePrefs={savePrefs} setDlg={setDlg} cat={cat} setCat={setCat} onlySource={onlySource} clearSource={clearSource} all={all} xTotal={xTotal} byCat={byCat} date={date} setDate={setDate} today={today} fromTime={fromTime} setFromTime={setFromTime} toTime={toTime} setToTime={setToTime} posted={posted} setPosted={setPosted} allN={allN} allPosted={allPosted} q={q} setQ={setQ} group={group} setGroup={setGroup} countryList={countryList} country={country} setCountry={setCountry} byCountry={byCountry} topicOrder={topicOrder} byTopic={byTopic} topicTotal={topicTotal} onlyAl={onlyAl} setOnlyAl={setOnlyAl} topic={topic} setTopic={setTopic} TOPIC_NAME={TOPIC_NAME} COUNTRY_NAME={COUNTRY_NAME} toggleIn={toggleIn} />
 
-          <NewsFeed onlySource={onlySource} clearSource={clearSource} q={q} date={date} longDate={longDate} res={res} posted={posted} allPosted={allPosted} stale={stale} load={load} err={err} loading={loading} emptyHint={emptyHint} handlers={handlers} favSet={favSet} TOPIC_NAME={TOPIC_NAME} CAT_NAME={CAT_NAME} COUNTRY_NAME={COUNTRY_NAME} baseline={baseline} justId={justId} setLb={setLb} />
+          <section className="news-panel" aria-label="Haber akışı">
+            <header className="news-window-head">
+              <div className="news-window-title">
+                <h2>Haber akışı</h2>
+                <span>Güncel haberler ve kaynak akışı</span>
+              </div>
+            </header>
+            <div className="news-window" ref={newsWindowRef} style={P.newsHeight ? { height: `${P.newsHeight}px` } : undefined}>
+              <NewsFeed onlySource={onlySource} clearSource={clearSource} q={q} date={date} longDate={longDate} res={res} posted={posted} allPosted={allPosted} stale={stale} load={load} err={err} loading={loading} emptyHint={emptyHint} handlers={handlers} favSet={favSet} TOPIC_NAME={TOPIC_NAME} CAT_NAME={CAT_NAME} COUNTRY_NAME={COUNTRY_NAME} baseline={baseline} justId={justId} setLb={setLb} />
+            </div>
+            <div className="news-window-resizer" role="separator" aria-orientation="horizontal" tabIndex={0}
+              aria-label="Haber akışı penceresinin yüksekliğini ayarla" title="Sürükleyerek haber penceresinin yüksekliğini ayarla"
+              onPointerDown={startNewsResize} onKeyDown={resizeNewsKey} />
+          </section>
         </main>
 
-        <DeskSidebar wide={wide} widgets={widgets} nowSec={nowSec} P={P} savePrefs={savePrefs} />
+        {hasSide && <DeskSidebar showMarkets={showMarkets} showClocks={showClocks} showWeather={showWeather}
+          widgets={widgets} nowSec={nowSec} P={P} savePrefs={savePrefs} />}
       </div>
 
       <DeskDialogs lb={lb} imgItems={imgItems} setLb={setLb} dlg={dlg} setDlg={setDlg} afterSourceAdd={afterSourceAdd} topics={topics} load={load} loadTopics={loadTopics} P={P} savePrefs={savePrefs} onStreamsChanged={onStreamsChanged} />

@@ -10,9 +10,15 @@ const NO_PREFS = {
   favTopics: [],
   favCity: "",
   showLive: false,
+  showSidebar: true,
+  showMarkets: true,
+  showClocks: true,
+  showWeather: true,
+  sideWidth: 0,
   liveCount: LIVE.defaultTiles,
   liveCols: LIVE.defaultCols,
   liveWidth: 0,
+  newsHeight: 0,
   liveSlots: [],
 };
 const BASE_TOPICS = TOPICS.map((topic) => ({ ...topic, custom: false }));

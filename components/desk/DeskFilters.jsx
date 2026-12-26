@@ -2,8 +2,9 @@
 
 import Icon from "../Icon";
 import { CATEGORIES } from "@/lib/constants";
+import { shiftDate } from "@/lib/format";
 
-export default function DeskFilters({ P, savePrefs, setDlg, cat, setCat, onlySource, clearSource, all, xTotal, byCat, date, setDate, today, posted, setPosted, allN, allPosted, q, setQ, group, setGroup, countryList, country, setCountry, byCountry, topicOrder, byTopic, topicTotal, onlyAl, setOnlyAl, topic, setTopic, TOPIC_NAME, COUNTRY_NAME, toggleIn }) {
+export default function DeskFilters({ P, savePrefs, setDlg, cat, setCat, onlySource, clearSource, all, xTotal, byCat, date, setDate, today, fromTime, setFromTime, toTime, setToTime, posted, setPosted, allN, allPosted, q, setQ, group, setGroup, countryList, country, setCountry, byCountry, topicOrder, byTopic, topicTotal, onlyAl, setOnlyAl, topic, setTopic, TOPIC_NAME, COUNTRY_NAME, toggleIn }) {
   return (
           <div className="chrome">
             <div className="controls">
@@ -32,6 +33,64 @@ export default function DeskFilters({ P, savePrefs, setDlg, cat, setCat, onlySou
                 ))}
               </div>
 
+                          <details className="filter-disclosure">
+                            <summary><Icon name="sliders" size={16} /> Diğer filtreler</summary>
+                            <div className="filter-disclosure-body">
+                              <div className="time-range" role="group" aria-label="Saat aralığı">
+                                <span className="chips-l">Saat aralığı</span>
+                                <label>Başlangıç <input type="time" value={fromTime} onChange={(e) => setFromTime(e.target.value)} /></label>
+                                <label>Bitiş <input type="time" value={toTime} onChange={(e) => setToTime(e.target.value)} /></label>
+                                {(fromTime || toTime) && <button className="btn" onClick={() => { setFromTime(""); setToTime(""); }}>Saat filtresini temizle</button>}
+                              </div>
+                              {countryList.length > 1 && (
+                            <div className="chips" role="group" aria-label="Kaynağın ülkesi">
+                              <span className="chips-l">Ülke</span>
+                              {[null, ...countryList].map((id) => {
+                                const on = id ? country === id : !country;
+                                const n = id ? byCountry[id] : Object.values(byCountry).reduce((a, b) => a + b, 0);
+                                return (
+                                  <button key={id || "all"} className={"chip" + (on ? " on" : "")} aria-pressed={on} onClick={() => setCountry(id || "")}>
+                                    {id ? COUNTRY_NAME[id] || id : "Tüm ülkeler"} <b>{n}</b>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          )}
+              
+                          <div className="chips" role="group" aria-label="Konu">
+                            <span className="chips-l">Konu</span>
+                            {[{ id: "", label: "Tüm konular" }, ...topicOrder].map((t) => {
+                              const n = t.id ? byTopic[t.id] || 0 : topicTotal;
+                              const on = !onlyAl && topic === t.id;
+                              const isFav = P.favTopics.includes(t.id);
+                              return (
+                                <span key={t.id} className="chip-wrap">
+                                  <button className={"chip" + (on ? " on" : "") + (n === 0 && t.id ? " zero" : "")} aria-pressed={on}
+                                    onClick={() => { setTopic(t.id); setOnlyAl(false); }}>
+                                    {isFav && <Icon name="star" size={13} fill="currentColor" className="chip-fav" />}
+                                    {t.label} <b>{n}</b>
+                                  </button>
+                                  {on && t.id && (
+                                    <button className={"chip-star" + (isFav ? " on" : "")} aria-pressed={isFav}
+                                      aria-label={t.label + (isFav ? " konusunu favoriden çıkar" : " konusunu favorile")}
+                                      title={isFav ? "Favoriden çıkar" : "Favorile (listede öne çıkar)"}
+                                      onClick={() => savePrefs({ favTopics: toggleIn(P.favTopics, t.id) })}>
+                                      <Icon name="star" size={15} fill={isFav ? "currentColor" : "none"} />
+                                    </button>
+                                  )}
+                                </span>
+                              );
+                            })}
+                            <button className="chip add" onClick={() => setDlg("topics")} title="Kendi konunu ekle">
+                              <Icon name="plus" size={14} /> Konu ekle
+                            </button>
+                            <button className={"chip alert" + (onlyAl ? " on" : "")} aria-pressed={onlyAl} onClick={() => setOnlyAl(!onlyAl)}>
+                              <Icon name="bell" size={14} /> Uyarılı
+                            </button>
+                          </div>
+                            </div>
+                          </details>
+
               <div className="srcbtn">
                 <button className={"btn" + (P.sources.length ? " on" : "")} onClick={() => setDlg("picker")}>
                   <Icon name="list" size={16} /> {P.sources.length ? `${P.sources.length} kaynak seçili` : "Tüm kaynaklar"}
@@ -53,52 +112,6 @@ export default function DeskFilters({ P, savePrefs, setDlg, cat, setCat, onlySou
               </label>
             </div>
 
-            {countryList.length > 1 && (
-              <div className="chips" role="group" aria-label="Kaynağın ülkesi">
-                <span className="chips-l">Ülke</span>
-                {[null, ...countryList].map((id) => {
-                  const on = id ? country === id : !country;
-                  const n = id ? byCountry[id] : Object.values(byCountry).reduce((a, b) => a + b, 0);
-                  return (
-                    <button key={id || "all"} className={"chip" + (on ? " on" : "")} aria-pressed={on} onClick={() => setCountry(id || "")}>
-                      {id ? COUNTRY_NAME[id] || id : "Tüm ülkeler"} <b>{n}</b>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-
-            <div className="chips" role="group" aria-label="Konu">
-              <span className="chips-l">Konu</span>
-              {[{ id: "", label: "Tüm konular" }, ...topicOrder].map((t) => {
-                const n = t.id ? byTopic[t.id] || 0 : topicTotal;
-                const on = !onlyAl && topic === t.id;
-                const isFav = P.favTopics.includes(t.id);
-                return (
-                  <span key={t.id} className="chip-wrap">
-                    <button className={"chip" + (on ? " on" : "") + (n === 0 && t.id ? " zero" : "")} aria-pressed={on}
-                      onClick={() => { setTopic(t.id); setOnlyAl(false); }}>
-                      {isFav && <Icon name="star" size={13} fill="currentColor" className="chip-fav" />}
-                      {t.label} <b>{n}</b>
-                    </button>
-                    {on && t.id && (
-                      <button className={"chip-star" + (isFav ? " on" : "")} aria-pressed={isFav}
-                        aria-label={t.label + (isFav ? " konusunu favoriden çıkar" : " konusunu favorile")}
-                        title={isFav ? "Favoriden çıkar" : "Favorile (listede öne çıkar)"}
-                        onClick={() => savePrefs({ favTopics: toggleIn(P.favTopics, t.id) })}>
-                        <Icon name="star" size={15} fill={isFav ? "currentColor" : "none"} />
-                      </button>
-                    )}
-                  </span>
-                );
-              })}
-              <button className="chip add" onClick={() => setDlg("topics")} title="Kendi konunu ekle">
-                <Icon name="plus" size={14} /> Konu ekle
-              </button>
-              <button className={"chip alert" + (onlyAl ? " on" : "")} aria-pressed={onlyAl} onClick={() => setOnlyAl(!onlyAl)}>
-                <Icon name="bell" size={14} /> Uyarılı
-              </button>
-            </div>
           </div>
   );
 }

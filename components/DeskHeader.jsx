@@ -6,6 +6,15 @@ export default function DeskHeader({ P, savePrefs, refresh, refreshing, lastRefr
   return (
     <header className="mast">
       <nav className="mast-bar" aria-label="Araçlar">
+        <button className={"hbtn" + (P.showMarkets !== false ? " on" : "")} aria-pressed={P.showMarkets !== false} onClick={() => savePrefs({ showMarkets: P.showMarkets === false, showSidebar: true })} title="Piyasalar penceresini aç/kapat">
+          <Icon name="layers" size={18} /><span>Piyasalar</span>
+        </button>
+        <button className={"hbtn" + (P.showClocks !== false ? " on" : "")} aria-pressed={P.showClocks !== false} onClick={() => savePrefs({ showClocks: P.showClocks === false, showSidebar: true })} title="Dünya saatleri penceresini aç/kapat">
+          <Icon name="list" size={18} /><span>Dünya saatleri</span>
+        </button>
+        <button className={"hbtn" + (P.showWeather !== false ? " on" : "")} aria-pressed={P.showWeather !== false} onClick={() => savePrefs({ showWeather: P.showWeather === false, showSidebar: true })} title="Hava durumu penceresini aç/kapat">
+          <Icon name="cloud" size={18} /><span>Hava durumu</span>
+        </button>
         <button className={"hbtn" + (P.showLive ? " on" : "")} aria-pressed={P.showLive} onClick={() => savePrefs({ showLive: !P.showLive })} title="Canlı yayın alanını aç/kapat">
           <Icon name="tv" size={18} /><span>Canlı yayın</span>
         </button>

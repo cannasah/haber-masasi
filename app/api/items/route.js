@@ -1,6 +1,6 @@
 import { query, now } from "@/lib/db";
 import { json, wrap, dayRange } from "@/lib/api";
-import { fold, cluster } from "@/lib/text";
+import { fold, cluster, classify } from "@/lib/text";
 import { CATEGORY_IDS, COUNTRY_IDS, RETENTION_HOURS } from "@/lib/config";
 import { authorize } from "@/lib/permissions";
 
@@ -20,6 +20,8 @@ export const GET = wrap(async (req) => {
   const kind = sp.get("kind") === "x" ? "x" : sp.get("kind") === "rss" ? "rss" : "";
   const q = fold((sp.get("q") || "").trim());
   const date = sp.get("date") || "";
+  const fromTime = /^\d{2}:\d{2}$/.test(sp.get("fromTime") || "") ? sp.get("fromTime") : "";
+  const toTime = /^\d{2}:\d{2}$/.test(sp.get("toTime") || "") ? sp.get("toTime") : "";
   const posted = sp.get("posted") || "all";
   const onlyAlerts = sp.get("alerts") === "1";
   const group = sp.get("group") !== "0";
@@ -31,6 +33,23 @@ export const GET = wrap(async (req) => {
   const base = [];
   const params = [now() - RETENTION_HOURS * 3600];
   base.push("i.published >= $1");
+  const foldedText = "lower(translate(i.title || ' ' || COALESCE(i.summary, ''), 'İIÇĞÖŞÜÂÎÛçğıöşüâîû', 'iicgosuaiucgiosuaiu'))";
+  base.push(`NOT (${foldedText} ~* '(sponsorlu[[:space:]]+(icerik|haber|yazi|gonderi)|((reklam|tanitim)[[:space:]]+(icerigi|haberi|yazisi))|advertorial|paid[[:space:]]+(post|content|promotion|partnership)|paid[[:space:]]+partnership|sponsored[[:space:]]+(content|post|article)|sponsored[[:space:]]+by|ucretli[[:space:]]+reklam|brand[[:space:]]+partnership|partner[[:space:]]+content|marka[[:space:]]+is[[:space:]]+birligi|ucretli[[:space:]]+ortaklik|amerikan[[:space:]]+futbolu|american[[:space:]]+football|super[[:space:]]+bowl|quarterback|touchdown|gridiron|college[[:space:]]+football|ncaa[[:space:]]+football|(^|[^a-z])nfl([^a-z]|$))')`);
+  if (fromTime || toTime) {
+    const localTime = "(to_timestamp(i.published) AT TIME ZONE 'Europe/Istanbul')::time";
+    if (fromTime && toTime) {
+      params.push(fromTime, toTime);
+      const start = `$${params.length - 1}::time`;
+      const end = `$${params.length}::time`;
+      base.push(fromTime <= toTime ? `${localTime} >= ${start} AND ${localTime} <= ${end}` : `(${localTime} >= ${start} OR ${localTime} <= ${end})`);
+    } else if (fromTime) {
+      params.push(fromTime);
+      base.push(`${localTime} >= $${params.length}::time`);
+    } else {
+      params.push(toTime);
+      base.push(`${localTime} <= $${params.length}::time`);
+    }
+  }
   if (/^\d{4}-\d{2}-\d{2}$/.test(date)) {
     const [s, e] = dayRange(date);
     params.push(s, e);
@@ -57,10 +76,6 @@ export const GET = wrap(async (req) => {
   if (kind) {
     lp.push(kind);
     where.push(`s.kind = $${lp.length}`);
-  }
-  if (topic) {
-    lp.push(topic);
-    where.push(`i.topic = $${lp.length}`);
   }
   const alertsR = await query("SELECT keyword FROM alerts");
   const kws0 = alertsR.rows.map((r) => [r.keyword, fold(r.keyword)]);
@@ -100,6 +115,9 @@ export const GET = wrap(async (req) => {
   let rows = [];
   for (const r of rowsR.rows) {
     const text = fold(r.title + " " + r.summary);
+    const detectedTopic = classify(r.title, r.summary);
+    if (detectedTopic !== "gundem") r.topic = detectedTopic;
+    if (topic && r.topic !== topic) continue;
     r.alert = kws.filter(([, f]) => text.includes(f)).map(([k]) => k);
     rows.push(r);
   }

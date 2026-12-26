@@ -104,7 +104,7 @@ function Num({ label, value, min, max, step = 1, suffix, placeholder, onCommit }
   );
 }
 
-/** Haber akışının solundaki canlı yayın alanı: 1-6 ekran, 1-3 sütun, genişlik sürüklenerek ya da rakamla ayarlanır. */
+/** Haber akışının solundaki canlı yayın alanı: 1-12 ekran, 1-4 sütun, genişlik sürüklenerek ya da rakamla ayarlanır. */
 export default function LivePanel({ P, streams, savePrefs, onManage, effectiveWidth }) {
   const [origin, setOrigin] = useState("");
   useEffect(() => setOrigin(window.location.origin), []);
@@ -119,18 +119,21 @@ export default function LivePanel({ P, streams, savePrefs, onManage, effectiveWi
   };
   return (
     <section className="panel live" aria-label="Canlı yayın">
-      <div className="rail-h">
-        <h2 className="panel-h">Canlı yayın</h2>
-        <button className="mini" onClick={onManage}><Icon name="plus" size={14} /> Yayınlar</button>
-        <button className="ibtn-s" onClick={() => savePrefs({ showLive: false })} aria-label="Canlı yayın panelini kapat"><Icon name="x" size={16} /></button>
-      </div>
-      <div className="live-set" role="group" aria-label="Canlı yayın ayarları">
-        <Num label="Ekran" value={count} min={1} max={LIVE.maxTiles} onCommit={(n) => savePrefs({ liveCount: n })} />
-        <Num label="Sütun" value={cols} min={1} max={LIVE.maxCols} onCommit={(n) => savePrefs({ liveCols: n })} />
-        <Num label="Genişlik" value={P.liveWidth || ""} min={LIVE.minW} max={LIVE.maxW} step={10} suffix="px"
-          placeholder={effectiveWidth ? String(effectiveWidth) : "otomatik"} onCommit={(n) => savePrefs({ liveWidth: n })} />
-        <button className="mini" onClick={() => savePrefs({ liveWidth: 0, liveCols: LIVE.defaultCols, liveCount: LIVE.defaultTiles })} title="Boyutları varsayılana döndür">Sıfırla</button>
-      </div>
+      <header className="live-toolbar">
+        <div className="live-title-row">
+          <h2 className="panel-h">Canlı yayın</h2>
+          <div className="live-actions">
+            <button className="mini live-manage" onClick={onManage}><Icon name="plus" size={14} /> Yayınlar</button>
+            <button className="ibtn-s" onClick={() => savePrefs({ showLive: false })} aria-label="Canlı yayın panelini kapat" title="Paneli kapat"><Icon name="x" size={16} /></button>
+          </div>
+        </div>
+        <div className="live-settings" role="group" aria-label="Canlı yayın ekran ve genişlik ayarları">
+          <Num label="Ekran" value={count} min={1} max={LIVE.maxTiles} onCommit={(n) => savePrefs({ liveCount: n })} />
+          <Num label="Sütun" value={cols} min={1} max={LIVE.maxCols} onCommit={(n) => savePrefs({ liveCols: n })} />
+          <Num label="Genişlik" value={P.liveWidth || ""} min={LIVE.minW} max={LIVE.maxW} step={10} suffix="px"
+            placeholder={effectiveWidth ? String(effectiveWidth) : "otomatik"} onCommit={(n) => savePrefs({ liveWidth: n })} />
+        </div>
+      </header>
       {streams.length === 0 && (
         <p className="muted small">Henüz yayın yok. «Yayınlar» düğmesinden bir YouTube canlı yayın linki ya da kanal adresi ekle.</p>
       )}
@@ -140,6 +143,62 @@ export default function LivePanel({ P, streams, savePrefs, onManage, effectiveWi
         ))}
       </div>
       <p className="muted small">Genişliği panelin sağ kenarındaki çubuğu sürükleyerek de değiştirebilirsin. Yayınlar sessiz başlar; ses düğmesi videonun altındadır.</p>
+      <style jsx global>{`
+        .panel.live .live-toolbar { gap: 10px; }
+        .panel.live .live-title-row { min-height: 34px; }
+        .panel.live .live-title-row .panel-h { font-size: 16px; letter-spacing: -.01em; }
+        .panel.live .live-actions { gap: 6px; }
+        .panel.live .live-actions .live-manage { min-height: 34px; padding-inline: 11px; }
+        .panel.live .live-settings {
+          display: flex;
+          align-items: center;
+          gap: 7px;
+          padding: 7px;
+          border: 1px solid var(--line);
+          border-radius: 10px;
+          background: var(--surface);
+        }
+        .panel.live .live-settings .num {
+          display: grid;
+          grid-template-columns: auto 58px;
+          align-items: center;
+          gap: 8px;
+          min-height: 32px;
+          padding: 0 7px;
+          border-right: 1px solid var(--line);
+          color: var(--muted);
+          font-size: 12px;
+          font-weight: 650;
+        }
+        .panel.live .live-settings .num:last-of-type { border-right: 0; }
+        .panel.live .live-settings .num input {
+          width: 58px;
+          min-height: 30px;
+          border: 1px solid var(--line-strong);
+          border-radius: 7px;
+          background: var(--paper);
+          color: var(--ink);
+          text-align: center;
+          font-size: 13px;
+          font-weight: 650;
+        }
+        .panel.live .live-settings .num em { right: 7px; bottom: 7px; font-size: 10px; }
+        .panel.live .live-settings .num:has(em) { grid-template-columns: auto 76px; }
+        .panel.live .live-settings .num:has(em) input { width: 76px; padding-right: 22px; }
+        .panel.live .live-settings .live-reset { min-height: 30px; margin-left: auto; }
+        @media (max-width: 700px) {
+          .panel.live .live-settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+          .panel.live .live-settings .num,
+          .panel.live .live-settings .num:last-of-type {
+            grid-template-columns: minmax(0, 1fr) 64px;
+            border-right: 0;
+            padding: 2px 4px;
+          }
+          .panel.live .live-settings .num input,
+          .panel.live .live-settings .num:has(em) input { width: 100%; }
+          .panel.live .live-settings .live-reset { margin-left: 0; }
+        }
+      `}</style>
     </section>
   );
 }

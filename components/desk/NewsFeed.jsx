@@ -52,7 +52,7 @@ export default function NewsFeed({ onlySource, clearSource, q, date, longDate, r
               })}
               {res.hasMore && (
                 <button className="btn more" onClick={() => load({ append: true })}>
-                  Daha fazla göster ({res.total - res.items.length} haber daha)
+                  Daha fazla göster · {Math.min(50, res.total - res.items.length)} haber yükle ({res.total - res.items.length} kaldı)
                 </button>
               )}
             </>
