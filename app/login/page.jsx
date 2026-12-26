@@ -60,14 +60,14 @@ export default function Login() {
         <span className="agency-tag tag-iha" title="İstanbul">İHA <i/></span>
         <span className="agency-tag tag-bbc" title="London">BBC <i/></span>
         <span className="agency-tag tag-cnn" title="Atlanta">CNN <i/></span>
-        <span className="agency-tag tag-aljazeera" title="Doha">AL JAZEERA <i/></span>
+        <span className="agency-tag tag-aljazeera" title="Doha">ALJAZEERA <i/></span>
         <span className="agency-tag tag-dw" title="Bonn">DW <i/></span>
-        <span className="agency-tag tag-france24" title="Paris">FRANCE 24 <i/></span>
+        <span className="agency-tag tag-france24" title="Paris">F24 <i/></span>
         <span className="agency-tag tag-sky" title="London">SKY NEWS <i/></span>
-        <span className="agency-tag tag-guardian" title="London">THE GUARDIAN <i/></span>
-        <span className="agency-tag tag-nyt" title="New York">THE NEW YORK TIMES <i/></span>
+        <span className="agency-tag tag-guardian" title="London">GUARDIAN <i/></span>
+        <span className="agency-tag tag-nyt" title="New York">NYT <i/></span>
         <span className="agency-tag tag-bloomberg" title="New York">BLOOMBERG <i/></span>
-        <span className="agency-tag tag-wapo" title="Washington">THE WASHINGTON POST <i/></span>
+        <span className="agency-tag tag-wapo" title="Washington">W.POST <i/></span>
         <span className="agency-tag tag-xinhua" title="Beijing">XINHUA <i/></span>
         <span className="agency-tag tag-nhk" title="Tokyo">NHK <i/></span>
         <span className="agency-tag tag-tass" title="Moscow">TASS <i/></span>
