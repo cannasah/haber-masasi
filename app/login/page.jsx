@@ -52,27 +52,27 @@ export default function Login() {
     <main className="login">
       <div className="login-world" aria-hidden="true">
         <img className="login-map-image" src="/world-map.png" alt="" />
-        <span className="agency-tag tag-ap" title="New York">AP <i/></span>
-        <span className="agency-tag tag-reuters" title="London">REUTERS <i/></span>
-        <span className="agency-tag tag-afp" title="Paris">AFP <i/></span>
-        <span className="agency-tag tag-aa" title="Ankara">ANADOLU <i/></span>
-        <span className="agency-tag tag-dha" title="İstanbul">DHA <i/></span>
-        <span className="agency-tag tag-iha" title="İstanbul">İHA <i/></span>
-        <span className="agency-tag tag-bbc" title="London">BBC <i/></span>
-        <span className="agency-tag tag-cnn" title="Atlanta">CNN <i/></span>
-        <span className="agency-tag tag-aljazeera" title="Doha">ALJAZEERA <i/></span>
-        <span className="agency-tag tag-dw" title="Bonn">DW <i/></span>
-        <span className="agency-tag tag-france24" title="Paris">F24 <i/></span>
-        <span className="agency-tag tag-sky" title="London">SKY NEWS <i/></span>
-        <span className="agency-tag tag-guardian" title="London">GUARDIAN <i/></span>
-        <span className="agency-tag tag-nyt" title="New York">NYT <i/></span>
-        <span className="agency-tag tag-bloomberg" title="New York">BLOOMBERG <i/></span>
-        <span className="agency-tag tag-wapo" title="Washington">W.POST <i/></span>
-        <span className="agency-tag tag-xinhua" title="Beijing">XINHUA <i/></span>
-        <span className="agency-tag tag-nhk" title="Tokyo">NHK <i/></span>
-        <span className="agency-tag tag-tass" title="Moscow">TASS <i/></span>
-        <span className="agency-tag tag-efe" title="Madrid">EFE <i/></span>
-        <span className="agency-tag tag-dpa" title="Berlin">DPA <i/></span>
+        <span className="agency-tag tag-ap" title="Associated Press · New York">AP <i/></span>
+        <span className="agency-tag tag-reuters" title="Reuters · London">REUTERS <i/></span>
+        <span className="agency-tag tag-afp" title="Agence France-Presse · Paris">AFP <i/></span>
+        <span className="agency-tag tag-aa" title="Anadolu Ajansı · Ankara">ANADOLU <i/></span>
+        <span className="agency-tag tag-dha" title="Demirören Haber Ajansı · İstanbul">DHA <i/></span>
+        <span className="agency-tag tag-iha" title="İhlas Haber Ajansı · İstanbul">İHA <i/></span>
+        <span className="agency-tag tag-bbc" title="BBC News · London">BBC <i/></span>
+        <span className="agency-tag tag-cnn" title="CNN · Atlanta">CNN <i/></span>
+        <span className="agency-tag tag-aljazeera" title="Al Jazeera · Doha">ALJAZEERA <i/></span>
+        <span className="agency-tag tag-dw" title="Deutsche Welle · Bonn">DW <i/></span>
+        <span className="agency-tag tag-france24" title="France 24 · Paris">F24 <i/></span>
+        <span className="agency-tag tag-sky" title="Sky News · London">SKY NEWS <i/></span>
+        <span className="agency-tag tag-guardian" title="The Guardian · London">GUARDIAN <i/></span>
+        <span className="agency-tag tag-nyt" title="The New York Times · New York">NYT <i/></span>
+        <span className="agency-tag tag-bloomberg" title="Bloomberg · New York">BLOOMBERG <i/></span>
+        <span className="agency-tag tag-wapo" title="The Washington Post · Washington">W.POST <i/></span>
+        <span className="agency-tag tag-xinhua" title="Xinhua News Agency · Beijing">XINHUA <i/></span>
+        <span className="agency-tag tag-nhk" title="NHK · Tokyo">NHK <i/></span>
+        <span className="agency-tag tag-tass" title="TASS · Moscow">TASS <i/></span>
+        <span className="agency-tag tag-efe" title="EFE · Madrid">EFE <i/></span>
+        <span className="agency-tag tag-dpa" title="Deutsche Presse-Agentur · Berlin">DPA <i/></span>
         <span className="login-live-note"><b/> DÜNYA HABER AĞI <small>ANLIK AKIŞ</small></span>
       </div>
       <form className="login-card" onSubmit={submit}>

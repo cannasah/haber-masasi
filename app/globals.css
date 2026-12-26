@@ -974,3 +974,84 @@ body .panel.live .live-settings .num:has(em) input { width: 100% !important; min
     flex-basis: 3px;
   }
 }
+
+
+/* Login dünya haritası: hafif canlı ağ animasyonları */
+.login-world::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  inset: -35% -55%;
+  pointer-events: none;
+  background: linear-gradient(
+    108deg,
+    transparent 44%,
+    rgba(65, 145, 225, .025) 48%,
+    rgba(91, 166, 245, .11) 50%,
+    rgba(65, 145, 225, .025) 52%,
+    transparent 56%
+  );
+  transform: translate3d(-55%, 0, 0);
+  animation: world-scan 24s ease-in-out infinite;
+}
+.login-world .agency-tag { position: absolute; }
+.login-world .agency-tag i {
+  position: relative;
+  display: inline-block;
+  flex: 0 0 4px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #ff5365;
+  box-shadow: 0 0 5px rgba(255, 83, 101, .95), 0 0 11px rgba(255, 53, 76, .55);
+  animation: agency-dot-blink 1.9s ease-in-out infinite;
+}
+.login-world .agency-tag i::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border: 1px solid rgba(255, 83, 101, .7);
+  border-radius: 50%;
+  animation: agency-dot-ring 2.4s ease-out infinite;
+}
+.login-world .agency-tag:nth-of-type(3n) i { animation-delay: -.55s; }
+.login-world .agency-tag:nth-of-type(3n) i::after { animation-delay: -.8s; }
+.login-world .agency-tag:nth-of-type(3n + 1) i { animation-delay: -1.15s; }
+.login-world .agency-tag:nth-of-type(3n + 1) i::after { animation-delay: -1.4s; }
+.login-world .login-live-note { z-index: 3; }
+.login-world .login-live-note b {
+  position: relative;
+  animation: agency-dot-blink 1.35s ease-in-out infinite;
+}
+.login-world .login-live-note b::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border: 1px solid rgba(228, 60, 80, .7);
+  border-radius: 50%;
+  animation: agency-dot-ring 2s ease-out infinite;
+}
+@keyframes agency-dot-blink {
+  0%, 100% { opacity: .5; transform: scale(.82); }
+  45% { opacity: 1; transform: scale(1.18); }
+}
+@keyframes agency-dot-ring {
+  0% { opacity: .8; transform: scale(.55); }
+  85%, 100% { opacity: 0; transform: scale(2.5); }
+}
+@keyframes world-scan {
+  0%, 12% { transform: translate3d(-55%, 0, 0); opacity: 0; }
+  25% { opacity: .8; }
+  72% { opacity: .65; }
+  90%, 100% { transform: translate3d(55%, 0, 0); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .login-world::after,
+  .login-world .agency-tag,
+  .login-world .agency-tag i,
+  .login-world .agency-tag i::after,
+  .login-world .login-live-note b,
+  .login-world .login-live-note b::after {
+    animation: none !important;
+  }
+}
