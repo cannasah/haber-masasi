@@ -1,6 +1,7 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Icon from "./Icon";
+import useDismissible from "./desk/hooks/useDismissible";
 import { LIVE, clamp, embedSrc, isYt, openUrl, sendYt } from "@/lib/live";
 
 /** Tek yayın ekranı: video, ses ve güç düğmeleri video alanının DIŞINDADIR. */
@@ -45,7 +46,7 @@ function Tile({ i, s, streams, onPick, origin }) {
       </select>
       <div className="tile-view">
         {s && !off ? (
-          <iframe
+          origin && <iframe
             ref={frame}
             key={s.id + ":" + i}
             src={embedSrc(s, origin)}
@@ -88,8 +89,8 @@ function Tile({ i, s, streams, onPick, origin }) {
 function WidthControl({ value, min, max, onCommit }) {
   const [draft, setDraft] = useState(value);
   useEffect(() => setDraft(value), [value]);
-  const commit = () => {
-    const next = clamp(Math.round(Number(draft) || value), min, max);
+  const commit = (event) => {
+    const next = clamp(Math.round(Number(event.currentTarget.value) || value), min, max);
     setDraft(next);
     if (next !== value) onCommit(next);
   };
@@ -106,9 +107,12 @@ function WidthControl({ value, min, max, onCommit }) {
 }
 
 /** Haber akışının solundaki canlı yayın alanı: 1-12 ekran, 1-4 sütun, genişlik sürüklenerek ya da rakamla ayarlanır. */
-export default function LivePanel({ P, streams, savePrefs, onManage, effectiveWidth }) {
+export default function LivePanel({ P, streams, savePrefs, onManage, effectiveWidth, maxWidth = LIVE.maxW }) {
   const [origin, setOrigin] = useState("");
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const settingsRef = useRef(null);
+  const closeSettings = useCallback(() => setSettingsOpen(false), []);
+  useDismissible(settingsRef, settingsOpen, closeSettings);
   useEffect(() => setOrigin(window.location.origin), []);
   const count = clamp(P.liveCount || LIVE.defaultTiles, 1, LIVE.maxTiles);
   const cols = clamp(P.liveCols || LIVE.defaultCols, 1, 2);
@@ -134,7 +138,7 @@ export default function LivePanel({ P, streams, savePrefs, onManage, effectiveWi
           <div className="live-indicator" aria-label="Canlı yayın aktif">
             <i aria-hidden="true" /><span>Canlı</span>
           </div>
-          <div className="live-settings-anchor">
+          <div className="live-settings-anchor" ref={settingsRef}>
             <button className={"live-settings-trigger" + (settingsOpen ? " on" : "")} type="button"
               onClick={() => setSettingsOpen((v) => !v)} aria-expanded={settingsOpen}
               aria-label="Canlı yayın düzen ayarları" title="Ekran, sütun ve genişlik ayarları">
@@ -165,8 +169,8 @@ export default function LivePanel({ P, streams, savePrefs, onManage, effectiveWi
                   </div>
                 </div>
                 <div className="live-setting-width">
-                  <WidthControl value={clamp(P.liveWidth || effectiveWidth || 700, LIVE.minW, LIVE.maxW)}
-                    min={LIVE.minW} max={LIVE.maxW} onCommit={(n) => savePrefs({ liveWidth: n })} />
+                  <WidthControl value={clamp(effectiveWidth || P.liveWidth || 700, LIVE.minW, maxWidth)}
+                    min={LIVE.minW} max={maxWidth} onCommit={(n) => savePrefs({ liveWidth: n })} />
                 </div>
               </div>
             )}

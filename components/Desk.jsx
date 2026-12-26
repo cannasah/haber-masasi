@@ -1,7 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import DeskHeader from "./DeskHeader";
-import Icon from "./Icon";
 import DeskFilters from "./desk/DeskFilters";
 import DeskSidebar from "./desk/DeskSidebar";
 import DeskDialogs from "./desk/DeskDialogs";
@@ -12,7 +11,8 @@ import useDeskPreferences from "./desk/hooks/useDeskPreferences";
 import useDeskData from "./desk/hooks/useDeskData";
 import useDeskActions from "./desk/hooks/useDeskActions";
 import { LIVE, clamp } from "@/lib/live";
-import { fmtTime, longDate, shiftDate, todayStr } from "@/lib/format";
+import { workspaceLimits } from "@/lib/desk-ui";
+import { fmtTime, longDate, todayStr } from "@/lib/format";
 
 const CAT_NAME = Object.fromEntries(CATEGORIES.map((c) => [c.id, c.label]));
 const COUNTRY_NAME = Object.fromEntries(COUNTRIES.map((c) => [c.id, c.label]));
@@ -67,13 +67,15 @@ function DeskInner() {
   const [dlg, setDlg] = useState("");
   const [toast, setToast] = useState("");
   const [justId, setJustId] = useState(null);
-  const [wide, setWide] = useState(true);
-  const [liveW, setLiveW] = useState(0);
+  const [sizes, setSizes] = useState({ live: 0, side: 0, liveMax: LIVE.maxW, sideMax: 680 });
+  const liveW = sizes.live;
 
   const toastTimer = useRef(null);
   const prevDate = useRef(null);
   const bodyRef = useRef(null);
   const railRef = useRef(null);
+  const sideRef = useRef(null);
+  const cancelDrag = useRef(null);
   const newsWindowRef = useRef(null);
 
   const say = useCallback((msg) => {
@@ -89,132 +91,166 @@ function DeskInner() {
   const hasSide = showMarkets || showClocks || showWeather;
   const srcKey = onlySource ? String(onlySource.id) : P.sources.join(",");
   const TOPIC_NAME = useMemo(() => Object.fromEntries(topics.map((t) => [t.id, t.label])), [topics]);
-  const { res, setRes, resRef, loading, err, stale, widgets, refreshing, nowSec, baseline, load, refresh } = useDeskData({ prefs, cat, onlySource, country, topic, qd, date, posted, srcKey, onlyAl, group, fromTime, toTime, say });
-
-  // ---- tema ve ekran genişliği ----
-  useEffect(() => {
-    const m = window.matchMedia("(min-width: 1000px)");
-    const f = () => setWide(m.matches);
-    f();
-    m.addEventListener("change", f);
-    return () => m.removeEventListener("change", f);
-  }, []);
-
+  const { res, setRes, resRef, loading, appending, appendError, err, stale, widgets, refreshing, nowSec, baseline, load, refresh } = useDeskData({ prefs, cat, onlySource, country, topic, qd, date, posted, srcKey, onlyAl, group, fromTime, toTime, say });
 
   useEffect(() => {
     const id = setTimeout(() => setQd(q), 280);
     return () => clearTimeout(id);
   }, [q]);
 
-  // ---- canlı yayın paneli genişliği ----
-  const measureLive = useCallback(() => {
-    if (railRef.current) setLiveW(Math.round(railRef.current.getBoundingClientRect().width));
-  }, []);
+  // Sadece gerçek filtre değişiminde iç akışı başa al; pencere tercihleri listeyi etkilemez.
   useEffect(() => {
-    if (!P.showLive) return;
-    measureLive();
-    let t;
-    const onResize = () => {
-      clearTimeout(t);
-      t = setTimeout(measureLive, 200);
-    };
-    window.addEventListener("resize", onResize);
-    return () => {
-      window.removeEventListener("resize", onResize);
-      clearTimeout(t);
-    };
-  }, [P.showLive, P.liveWidth, measureLive]);
+    if (newsWindowRef.current) newsWindowRef.current.scrollTop = 0;
+  }, [cat, country, topic, date, fromTime, toTime, posted, qd, group, onlyAl, srcKey]);
 
-  const startResize = (e) => {
-    if (!railRef.current || !bodyRef.current) return;
-    e.preventDefault();
-    const startX = e.clientX;
-    const startW = railRef.current.getBoundingClientRect().width;
+  const measure = useCallback(() => {
     const body = bodyRef.current;
-    let last = startW;
-    const move = (ev) => {
-      last = clamp(startW + (ev.clientX - startX), LIVE.minW, LIVE.maxW);
-      body.style.setProperty("--live-w", last + "px");
+    if (!body) return { live: 0, side: 0, liveMax: LIVE.maxW, sideMax: 680 };
+    const css = getComputedStyle(body);
+    const width = body.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight);
+    const gap = parseFloat(css.columnGap) || 12;
+    const live = Math.round(railRef.current?.getBoundingClientRect().width || 0);
+    const side = Math.round(sideRef.current?.getBoundingClientRect().width || 0);
+    if (window.innerWidth <= 1000) return { live, side, liveMax: LIVE.maxW, sideMax: 680 };
+    return { live, side, ...workspaceLimits(width, gap, {
+      hasLive: Boolean(railRef.current), hasSide: Boolean(sideRef.current), sideWidth: side,
+    }) };
+  }, []); // Ölçüm her zaman güncel DOM üzerinden yapılır.
+
+  useEffect(() => {
+    const update = () => {
+      if (cancelDrag.current) return;
+      const next = measure();
+      setSizes((old) => Object.keys(next).every((key) => old[key] === next[key]) ? old : next);
     };
-    const up = () => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", up);
-      document.body.classList.remove("resizing");
-      savePrefs({ liveWidth: Math.round(last) });
-    };
-    document.body.classList.add("resizing");
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", up);
-  };
-  const startSideResize = (e) => {
-    if (!bodyRef.current || e.button !== 0) return;
+    update();
+    const observer = new ResizeObserver(update);
+    [bodyRef.current, railRef.current, sideRef.current].filter(Boolean).forEach((node) => observer.observe(node));
+    return () => observer.disconnect();
+  }, [P.showLive, hasSide, measure]);
+
+  useEffect(() => () => {
+    cancelDrag.current?.();
+    clearTimeout(toastTimer.current);
+  }, []);
+
+  // Üç tutamaç için ortak yaşam döngüsü: pointercancel/blur/unmount ve doğru imleç.
+  const beginResize = (e, axis, start, min, max, update, commit, restore) => {
+    if (e.button !== 0 || cancelDrag.current) return;
     e.preventDefault();
-    const startX = e.clientX;
-    const body = bodyRef.current;
-    const startW = body.querySelector(".side")?.getBoundingClientRect().width || P.sideWidth || 340;
-    let last = startW;
+    const pointer = e.pointerId;
+    const startAt = axis === "y" ? e.clientY : e.clientX;
+    let value = start;
+    let raf = 0;
+    const paint = () => { raf = 0; update(value); };
     const move = (ev) => {
-      last = clamp(startW + (startX - ev.clientX), 250, 680);
-      body.style.setProperty("--side-w", last + "px");
+      if (ev.pointerId !== pointer) return;
+      const pos = axis === "y" ? ev.clientY : ev.clientX;
+      value = clamp(start + (axis === "left" ? startAt - pos : pos - startAt), min, max);
+      if (!raf) raf = requestAnimationFrame(paint);
     };
-    const finish = () => {
+    const cleanup = () => {
+      cancelAnimationFrame(raf);
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", finish);
-      window.removeEventListener("pointercancel", finish);
-      document.body.classList.remove("resizing");
-      savePrefs({ sideWidth: Math.round(last) });
+      window.removeEventListener("pointercancel", cancel);
+      window.removeEventListener("blur", cancel);
+      document.body.classList.remove("resizing", "resize-x", "resize-y");
+      cancelDrag.current = null;
     };
-    document.body.classList.add("resizing");
+    const cancel = (ev) => {
+      if (ev?.pointerId != null && ev.pointerId !== pointer) return;
+      cleanup();
+      restore();
+      setSizes(measure());
+    };
+    const finish = (ev) => {
+      if (ev.pointerId !== pointer) return;
+      move(ev);
+      cleanup();
+      if (Math.round(value) === Math.round(start)) restore();
+      else {
+        update(value);
+        commit(Math.round(value));
+      }
+      setSizes(measure());
+    };
+    cancelDrag.current = cancel;
+    document.body.classList.add("resizing", axis === "y" ? "resize-y" : "resize-x");
     window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", finish, { once: true });
-    window.addEventListener("pointercancel", finish, { once: true });
+    window.addEventListener("pointerup", finish);
+    window.addEventListener("pointercancel", cancel);
+    window.addEventListener("blur", cancel);
   };
+
+  const startResize = (e) => {
+    const body = bodyRef.current;
+    if (!railRef.current || !body) return;
+    const { live, liveMax } = measure();
+    const original = body.style.getPropertyValue("--live-w");
+    beginResize(e, "x", live, LIVE.minW, liveMax,
+      (value) => body.style.setProperty("--live-w", value + "px"),
+      (value) => savePrefs({ liveWidth: value }),
+      () => body.style.setProperty("--live-w", original));
+  };
+
+  const startSideResize = (e) => {
+    const body = bodyRef.current;
+    if (!sideRef.current || !body) return;
+    const { side, sideMax } = measure();
+    const original = body.style.getPropertyValue("--side-w");
+    beginResize(e, "left", side, 250, sideMax,
+      (value) => body.style.setProperty("--side-w", value + "px"),
+      (value) => savePrefs({ sideWidth: value }),
+      () => body.style.setProperty("--side-w", original));
+  };
+
   const sideResizeKey = (e) => {
-    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
     e.preventDefault();
-    const current = P.sideWidth || bodyRef.current?.querySelector(".side")?.getBoundingClientRect().width || 340;
-    const delta = (e.shiftKey ? 80 : 20) * (e.key === "ArrowLeft" ? 1 : -1);
-    savePrefs({ sideWidth: clamp(current + delta, 250, 680) });
+    const { side, sideMax } = measure();
+    const step = (e.shiftKey ? 80 : 20) * (e.key === "ArrowLeft" ? 1 : -1);
+    savePrefs({ sideWidth: e.key === "Home" ? 250 : e.key === "End" ? sideMax : clamp(side + step, 250, sideMax) });
   };
+
   const resizeKey = (e) => {
-    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
     e.preventDefault();
-    const base = P.liveWidth || liveW || 700;
+    const { live, liveMax } = measure();
     const step = (e.shiftKey ? 100 : 20) * (e.key === "ArrowRight" ? 1 : -1);
-    savePrefs({ liveWidth: clamp(base + step, LIVE.minW, LIVE.maxW) });
+    savePrefs({ liveWidth: e.key === "Home" ? LIVE.minW : e.key === "End" ? liveMax : clamp(live + step, LIVE.minW, liveMax) });
   };
 
-  // Haber penceresinin yüksekliği sürüklenerek ayarlanır ve kullanıcı tercihine kaydedilir.
+  const maxNewsHeight = () => {
+    const node = newsWindowRef.current;
+    if (!node || window.innerWidth <= 1000) return Math.max(280, window.innerHeight - 100);
+    const panel = node.parentElement;
+    const feed = panel.parentElement;
+    const chrome = feed.querySelector(".chrome");
+    const head = panel.querySelector(".news-window-head");
+    const handle = panel.querySelector(".news-window-resizer");
+    const gap = parseFloat(getComputedStyle(feed).rowGap) || 0;
+    return Math.max(280, Math.floor(feed.clientHeight - (chrome?.offsetHeight || 0) - (head?.offsetHeight || 0) - (handle?.offsetHeight || 0) - gap - 2));
+  };
+
   const startNewsResize = (e) => {
-    if (!newsWindowRef.current) return;
-    e.preventDefault();
-    const startY = e.clientY;
-    const startH = newsWindowRef.current.getBoundingClientRect().height;
-    const maxH = Math.max(280, window.innerHeight - 160);
-    let last = startH;
-    const move = (ev) => {
-      last = clamp(startH + (ev.clientY - startY), 280, maxH);
-      if (newsWindowRef.current) newsWindowRef.current.style.height = `${last}px`;
-    };
-    const up = () => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", up);
-      document.body.classList.remove("resizing");
-      savePrefs({ newsHeight: Math.round(last) });
-    };
-    document.body.classList.add("resizing");
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", up);
+    const node = newsWindowRef.current;
+    if (!node) return;
+    const original = node.style.height;
+    beginResize(e, "y", node.getBoundingClientRect().height, 280, maxNewsHeight(),
+      (value) => { node.style.height = value + "px"; },
+      (value) => savePrefs({ newsHeight: value }),
+      () => { node.style.height = original; });
   };
+
   const resizeNewsKey = (e) => {
-    if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+    if (!["ArrowUp", "ArrowDown", "Home", "End"].includes(e.key)) return;
     e.preventDefault();
-    const base = P.newsHeight || newsWindowRef.current?.getBoundingClientRect().height || 520;
+    const base = newsWindowRef.current?.getBoundingClientRect().height || 520;
+    const max = maxNewsHeight();
     const step = (e.shiftKey ? 100 : 24) * (e.key === "ArrowDown" ? 1 : -1);
-    savePrefs({ newsHeight: clamp(base + step, 280, Math.max(280, window.innerHeight - 160)) });
+    savePrefs({ newsHeight: e.key === "Home" ? 280 : e.key === "End" ? max : clamp(base + step, 280, max) });
   };
-
-
 
   // ---- işlemler ----
 
@@ -304,7 +340,7 @@ function DeskInner() {
       <DeskHeader P={P} savePrefs={savePrefs} refresh={refresh} refreshing={refreshing} lastRefresh={lastRefresh} fmtTime={fmtTime} failing={failing} setDlg={setDlg} openX={openX} toggleTheme={toggleTheme} theme={theme} logout={logout} />
 
       <div className={"body" + (P.showLive ? " has-live" : "") + (hasSide ? " has-side" : "")} ref={bodyRef} style={{ "--live-w": P.liveWidth ? P.liveWidth + "px" : AUTO_LIVE_W, "--side-w": P.sideWidth ? P.sideWidth + "px" : "clamp(260px, 17vw, 560px)" }}>
-        <DeskLiveRail P={P} streams={streams} savePrefs={savePrefs} setDlg={setDlg} liveW={liveW} railRef={railRef} startResize={startResize} resizeKey={resizeKey} />
+        <DeskLiveRail P={P} streams={streams} savePrefs={savePrefs} setDlg={setDlg} liveW={liveW} liveMax={sizes.liveMax} railRef={railRef} startResize={startResize} resizeKey={resizeKey} />
 
         <main className="feed" aria-busy={loading}>
           <DeskFilters P={P} savePrefs={savePrefs} setDlg={setDlg} cat={cat} setCat={setCat} onlySource={onlySource} clearSource={clearSource} all={all} xTotal={xTotal} byCat={byCat} date={date} setDate={setDate} today={today} fromTime={fromTime} setFromTime={setFromTime} toTime={toTime} setToTime={setToTime} posted={posted} setPosted={setPosted} allN={allN} allPosted={allPosted} q={q} setQ={setQ} group={group} setGroup={setGroup} countryList={countryList} country={country} setCountry={setCountry} byCountry={byCountry} topicOrder={topicOrder} byTopic={byTopic} topicTotal={topicTotal} onlyAl={onlyAl} setOnlyAl={setOnlyAl} topic={topic} setTopic={setTopic} TOPIC_NAME={TOPIC_NAME} COUNTRY_NAME={COUNTRY_NAME} toggleIn={toggleIn} />
@@ -317,7 +353,7 @@ function DeskInner() {
               </div>
             </header>
             <div className="news-window" ref={newsWindowRef} style={P.newsHeight ? { height: `${P.newsHeight}px` } : undefined}>
-              <NewsFeed onlySource={onlySource} clearSource={clearSource} q={q} date={date} longDate={longDate} res={res} posted={posted} allPosted={allPosted} stale={stale} load={load} err={err} loading={loading} emptyHint={emptyHint} handlers={handlers} favSet={favSet} TOPIC_NAME={TOPIC_NAME} CAT_NAME={CAT_NAME} COUNTRY_NAME={COUNTRY_NAME} baseline={baseline} justId={justId} setLb={setLb} />
+              <NewsFeed onlySource={onlySource} clearSource={clearSource} q={q} date={date} longDate={longDate} res={res} posted={posted} allPosted={allPosted} stale={stale} load={load} err={err} loading={loading} appending={appending} appendError={appendError} emptyHint={emptyHint} handlers={handlers} favSet={favSet} TOPIC_NAME={TOPIC_NAME} CAT_NAME={CAT_NAME} COUNTRY_NAME={COUNTRY_NAME} baseline={baseline} justId={justId} setLb={setLb} />
             </div>
             <div className="news-window-resizer" role="separator" aria-orientation="horizontal" tabIndex={0}
               aria-label="Haber akışı penceresinin yüksekliğini ayarla" title="Sürükleyerek haber penceresinin yüksekliğini ayarla"
@@ -325,12 +361,14 @@ function DeskInner() {
           </section>
         </main>
 
-        {hasSide && <div className="side-resizer" role="separator" aria-orientation="vertical" tabIndex={0}
-          aria-label="Sağ panellerin genişliğini ayarla; sürükle veya sağ/sol ok tuşlarını kullan"
-          aria-valuemin={250} aria-valuemax={680} aria-valuenow={P.sideWidth || undefined}
-          onPointerDown={startSideResize} onKeyDown={sideResizeKey} />}
-        {hasSide && <DeskSidebar showMarkets={showMarkets} showClocks={showClocks} showWeather={showWeather}
-          widgets={widgets} nowSec={nowSec} P={P} savePrefs={savePrefs} />}
+        {hasSide && <div className="side-rail" ref={sideRef}>
+          <div className="side-resizer" role="separator" aria-orientation="vertical" tabIndex={0}
+            aria-label="Sağ panellerin genişliğini ayarla; sürükle veya sağ/sol ok tuşlarını kullan"
+            aria-valuemin={250} aria-valuemax={Math.max(250, sizes.sideMax)} aria-valuenow={sizes.side || undefined}
+            onPointerDown={startSideResize} onKeyDown={sideResizeKey} />
+          <DeskSidebar showMarkets={showMarkets} showClocks={showClocks} showWeather={showWeather}
+            widgets={widgets} nowSec={nowSec} P={P} savePrefs={savePrefs} />
+        </div>}
       </div>
 
       <DeskDialogs lb={lb} imgItems={imgItems} setLb={setLb} dlg={dlg} setDlg={setDlg} afterSourceAdd={afterSourceAdd} topics={topics} load={load} loadTopics={loadTopics} P={P} savePrefs={savePrefs} onStreamsChanged={onStreamsChanged} />

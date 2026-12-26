@@ -1,5 +1,5 @@
 "use client";
-import { memo, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import Icon from "./Icon";
 import { ago, fmtDay, fmtTime } from "@/lib/format";
 
@@ -7,6 +7,8 @@ const safe = (u) => (/^https?:\/\//i.test(u || "") ? u : "");
 
 function CopyBtn({ label, text, icon = "copy" }) {
   const [ok, setOk] = useState(false);
+  const timer = useRef(null);
+  useEffect(() => () => clearTimeout(timer.current), []);
   return (
     <button
       className={"mini" + (ok ? " ok" : "")}
@@ -15,9 +17,11 @@ function CopyBtn({ label, text, icon = "copy" }) {
           await navigator.clipboard.writeText(text);
         } catch {
           window.prompt("Kopyala:", text);
+          return;
         }
         setOk(true);
-        setTimeout(() => setOk(false), 1300);
+        clearTimeout(timer.current);
+        timer.current = setTimeout(() => setOk(false), 1300);
       }}
     >
       <Icon name={ok ? "check" : icon} size={14} />
@@ -46,8 +50,10 @@ export function Stamp({ on, at, just, onToggle }) {
 function CardView({ it, handlers, topicName, catName, countryName, isNew, showDay, just, fav, favNames }) {
   const [open, setOpen] = useState(false);
   const img = safe(it.image);
+  const [failedImage, setFailedImage] = useState("");
+  const hasImage = Boolean(img && failedImage !== img);
   const posted = Boolean(it.posted_at);
-  const cls = ["card", posted && "posted", it.alert?.length && "alerted", isNew && "fresh"].filter(Boolean).join(" ");
+  const cls = ["card", !hasImage && "no-media", posted && "posted", it.alert?.length && "alerted", isNew && "fresh"].filter(Boolean).join(" ");
   return (
     <article className={cls}>
       <div className="c-time">
@@ -100,7 +106,7 @@ function CardView({ it, handlers, topicName, catName, countryName, isNew, showDa
         </div>
         {open && (
           <ul className="c-others">
-            {it.others.map((o) => (
+            {(it.others || []).map((o) => (
               <li key={o.id}>
                 <a href={safe(o.link)} target="_blank" rel="noopener noreferrer">
                   <b>{o.source}</b> · {fmtTime(o.published)} — {o.title}
@@ -112,10 +118,10 @@ function CardView({ it, handlers, topicName, catName, countryName, isNew, showDa
         )}
       </div>
 
-      {img ? (
+      {hasImage ? (
         <button className="c-media" onClick={() => handlers.openImage(it)} aria-label={"Fotoğrafı büyüt: " + it.title}>
           <img src={img} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer"
-            onError={(e) => { e.currentTarget.closest("button").classList.add("broken"); e.currentTarget.remove(); }} />
+            onError={() => setFailedImage(img)} />
           <span className="c-zoom"><Icon name="expand" size={16} /></span>
         </button>
       ) : (

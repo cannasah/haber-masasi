@@ -62,24 +62,35 @@ const ZONES = [
   { tz: "Europe/Berlin", name: "Berlin" },
 ];
 
+// Intl biçimleyicilerini her saniye tekrar kurma.
+const CLOCK_FORMATS = new Map(ZONES.map((z) => [z.tz, {
+  day: new Intl.DateTimeFormat("tr-TR", { timeZone: z.tz, weekday: "long", day: "numeric", month: "long" }),
+  time: new Intl.DateTimeFormat("tr-TR", { timeZone: z.tz, hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }),
+}]));
+
 /** Dört şehrin saati; her birinin tarihi ayrı yazılır (saat dilimi farkıyla gün değişebilir). */
 export function ClocksPanel({ onClose }) {
   const [t, setT] = useState(null);
   useEffect(() => {
-    setT(new Date());
-    const id = setInterval(() => setT(new Date()), 1000);
-    return () => clearInterval(id);
+    const tick = () => { if (!document.hidden) setT(new Date()); };
+    tick();
+    const id = setInterval(tick, 1000);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", tick);
+    };
   }, []);
   return (
     <section className="panel" aria-label="Dünya saatleri">
       <h2 className="panel-h">Dünya saatleri<button className="panel-close" onClick={onClose} aria-label="Dünya saatleri penceresini kapat">×</button></h2>
       <ul className="clk-list">
         {ZONES.map((z) => {
-          const f = (o) => (t ? new Intl.DateTimeFormat("tr-TR", { timeZone: z.tz, ...o }).format(t) : "");
+          const f = CLOCK_FORMATS.get(z.tz);
           return (
             <li key={z.tz} className={z.home ? "home" : ""}>
-              <span className="clk-n">{z.name}<small>{t ? f({ weekday: "long", day: "numeric", month: "long" }) : ""}</small></span>
-              <span className="clk-t">{t ? f({ hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }) : "--:--:--"}</span>
+              <span className="clk-n">{z.name}<small>{t ? f.day.format(t) : ""}</small></span>
+              <span className="clk-t">{t ? f.time.format(t) : "--:--:--"}</span>
             </li>
           );
         })}
@@ -89,7 +100,7 @@ export function ClocksPanel({ onClose }) {
 }
 
 export function WeatherPanel({ w, favCity, onFavCity, onClose }) {
-  if (!w) return <section className="panel"><h2 className="panel-h">Hava durumu<button className="panel-close" onClick={onClose} aria-label="Hava durumu penceresini kapat">×</button></h2><p className="muted small">Veri bekleniyor…</p></section>;
+  if (!w?.cities?.length) return <section className="panel"><h2 className="panel-h">Hava durumu<button className="panel-close" onClick={onClose} aria-label="Hava durumu penceresini kapat">×</button></h2><p className="muted small">Veri bekleniyor…</p></section>;
   const main = w.cities.find((c) => c.name === favCity) || w.cities[0];
   const rest = w.cities.filter((c) => c !== main);
   const cur = wmo(main.code, main.isDay);

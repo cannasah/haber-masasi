@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import Icon from "./Icon";
 import { CATEGORIES, COUNTRIES } from "@/lib/constants";
 import { ago } from "@/lib/format";
@@ -17,6 +17,7 @@ const send = (method, url, body) =>
 
 export function Modal({ open, onClose, title, children, wide }) {
   const ref = useRef(null);
+  const titleId = useId();
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
@@ -24,11 +25,11 @@ export function Modal({ open, onClose, title, children, wide }) {
     if (!open && d.open) d.close();
   }, [open]);
   return (
-    <dialog ref={ref} className={"modal" + (wide ? " wide" : "")} onClose={onClose}
+    <dialog ref={ref} aria-labelledby={titleId} className={"modal" + (wide ? " wide" : "")} onClose={onClose}
       onClick={(e) => { if (e.target === ref.current) onClose(); }}>
       <div className="modal-in">
         <header className="modal-h">
-          <h2>{title}</h2>
+          <h2 id={titleId}>{title}</h2>
           <button className="btn" onClick={onClose}><Icon name="x" size={16} /> Kapat</button>
         </header>
         {open ? children : null}
