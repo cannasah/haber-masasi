@@ -1072,3 +1072,40 @@ body .panel.live .live-settings .num:has(em) input { width: 100% !important; min
     animation: none !important;
   }
 }
+
+
+/* Ajans etiketleri: okunurluk için tüm ölçüler 2 katına çıkarıldı */
+.login-world .agency-tag {
+  gap: 10px;
+  padding: 8px 12px;
+  min-height: 38px;
+  max-width: 264px;
+  font-size: clamp(16px, 1.24vw, 20px);
+  line-height: 1.18;
+}
+.login-world .agency-tag i {
+  width: 10px;
+  height: 10px;
+  flex: 0 0 10px;
+}
+.login-world .agency-tag i::after {
+  inset: -12px;
+}
+@media (max-width: 760px) {
+  .login-world .agency-tag {
+    gap: 8px;
+    padding: 6px 10px;
+    min-height: 32px;
+    max-width: 176px;
+    font-size: 15px;
+    letter-spacing: .015em;
+  }
+  .login-world .agency-tag i {
+    width: 8px;
+    height: 8px;
+    flex-basis: 8px;
+  }
+  .login-world .agency-tag i::after {
+    inset: -8px;
+  }
+}
