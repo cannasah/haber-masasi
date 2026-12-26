@@ -941,37 +941,37 @@ body .panel.live .live-settings .num:has(em) input { width: 100% !important; min
 }
 
 
-/* Ajans etiketleri: kısa, dengeli ve taşmasız */
+/* Ajans etiketleri: daha okunaklı, dengeli ve taşmasız */
 .login-world .agency-tag {
-  gap: 4px;
-  padding: 3px 5px;
+  gap: 5px;
+  padding: 4px 6px;
   border-radius: 4px;
-  font-size: clamp(7px, .52vw, 9px);
-  line-height: 1.15;
+  font-size: clamp(8px, .62vw, 10px);
+  line-height: 1.18;
   letter-spacing: .025em;
   font-weight: 700;
-  min-height: 17px;
-  max-width: 112px;
+  min-height: 19px;
+  max-width: 132px;
   box-sizing: border-box;
 }
 .login-world .agency-tag i {
-  width: 4px;
-  height: 4px;
-  flex: 0 0 4px;
+  width: 5px;
+  height: 5px;
+  flex: 0 0 5px;
 }
 @media (max-width: 760px) {
   .login-world .agency-tag {
-    gap: 3px;
-    padding: 2px 4px;
-    min-height: 14px;
-    max-width: 76px;
-    font-size: 6.5px;
+    gap: 4px;
+    padding: 3px 5px;
+    min-height: 16px;
+    max-width: 88px;
+    font-size: 7.5px;
     letter-spacing: .015em;
   }
   .login-world .agency-tag i {
-    width: 3px;
-    height: 3px;
-    flex-basis: 3px;
+    width: 4px;
+    height: 4px;
+    flex-basis: 4px;
   }
 }
 
@@ -1013,19 +1013,20 @@ body .panel.live .live-settings .num:has(em) input { width: 100% !important; min
 .login-world .agency-tag i {
   position: relative;
   display: inline-block;
-  flex: 0 0 4px;
-  width: 4px;
-  height: 4px;
+  flex: 0 0 5px;
+  width: 5px;
+  height: 5px;
   border-radius: 50%;
   background: #ff5365;
-  box-shadow: 0 0 5px rgba(255, 83, 101, .95), 0 0 11px rgba(255, 53, 76, .55);
+  box-shadow: 0 0 7px rgba(255, 83, 101, .98), 0 0 15px rgba(255, 53, 76, .68), 0 0 25px rgba(255, 53, 76, .24);
   animation: agency-dot-blink 1.9s ease-in-out infinite;
 }
 .login-world .agency-tag i::after {
   content: "";
   position: absolute;
-  inset: -4px;
-  border: 1px solid rgba(255, 83, 101, .7);
+  inset: -6px;
+  border: 1px solid rgba(255, 83, 101, .78);
+  box-shadow: 0 0 9px rgba(255, 83, 101, .2);
   border-radius: 50%;
   animation: agency-dot-ring 2.4s ease-out infinite;
 }
@@ -1052,7 +1053,7 @@ body .panel.live .live-settings .num:has(em) input { width: 100% !important; min
 }
 @keyframes agency-dot-ring {
   0% { opacity: .8; transform: scale(.55); }
-  85%, 100% { opacity: 0; transform: scale(2.5); }
+  85%, 100% { opacity: 0; transform: scale(2.9); }
 }
 @keyframes world-scan {
   0%, 12% { transform: translate3d(-55%, 0, 0); opacity: 0; }
