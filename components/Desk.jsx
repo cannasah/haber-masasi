@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Icon from "./Icon";
 import DeskHeader from "./DeskHeader";
 import DeskFilters from "./desk/DeskFilters";
 import DeskSidebar from "./desk/DeskSidebar";
@@ -84,7 +85,7 @@ function DeskInner() {
     toastTimer.current = setTimeout(() => setToast(""), 4000);
   }, []);
 
-  const { prefs, topics, streams, theme, P, savePrefs, toggleIn, loadTopics, loadStreams, toggleTheme } = useDeskPreferences(say);
+  const { prefs, profile, topics, streams, theme, P, savePrefs, toggleIn, loadTopics, loadStreams, toggleTheme } = useDeskPreferences(say);
   const showMarkets = P.showMarkets !== false;
   const showClocks = P.showClocks !== false;
   const showWeather = P.showWeather !== false;
@@ -337,7 +338,7 @@ function DeskInner() {
 
   return (
     <div className="desk">
-      <DeskHeader P={P} savePrefs={savePrefs} refresh={refresh} refreshing={refreshing} lastRefresh={lastRefresh} fmtTime={fmtTime} failing={failing} setDlg={setDlg} openX={openX} toggleTheme={toggleTheme} theme={theme} logout={logout} />
+      <DeskHeader P={P} savePrefs={savePrefs} profile={profile} lastRefresh={lastRefresh} fmtTime={fmtTime} failing={failing} setDlg={setDlg} openX={openX} toggleTheme={toggleTheme} theme={theme} logout={logout} />
 
       <div className={"body" + (P.showLive ? " has-live" : "") + (hasSide ? " has-side" : "")} ref={bodyRef} style={{ "--live-w": P.liveWidth ? P.liveWidth + "px" : AUTO_LIVE_W, "--side-w": P.sideWidth ? P.sideWidth + "px" : "clamp(260px, 17vw, 560px)" }}>
         <DeskLiveRail P={P} streams={streams} savePrefs={savePrefs} setDlg={setDlg} liveW={liveW} liveMax={sizes.liveMax} railRef={railRef} startResize={startResize} resizeKey={resizeKey} />
@@ -349,8 +350,12 @@ function DeskInner() {
             <header className="news-window-head">
               <div className="news-window-title">
                 <h2>Haber akışı</h2>
-                <span>Güncel haberler ve kaynak akışı</span>
               </div>
+              <button className="news-refresh" type="button" onClick={refresh} disabled={refreshing}
+                aria-label="Haberleri güncelle" title="Kaynakları şimdi güncelle" aria-busy={refreshing}>
+                <Icon name="refresh" size={15} className={refreshing ? "spin" : ""} />
+                <span>{refreshing ? "Güncelleniyor…" : "Güncelle"}</span>
+              </button>
             </header>
             <div className="news-window" ref={newsWindowRef} style={P.newsHeight ? { height: `${P.newsHeight}px` } : undefined}>
               <NewsFeed onlySource={onlySource} clearSource={clearSource} q={q} date={date} longDate={longDate} res={res} posted={posted} allPosted={allPosted} stale={stale} load={load} err={err} loading={loading} appending={appending} appendError={appendError} emptyHint={emptyHint} handlers={handlers} favSet={favSet} TOPIC_NAME={TOPIC_NAME} CAT_NAME={CAT_NAME} COUNTRY_NAME={COUNTRY_NAME} baseline={baseline} justId={justId} setLb={setLb} />

@@ -37,6 +37,7 @@ async function api(url, options) {
 
 export default function useDeskPreferences(say) {
   const [prefs, setPrefs] = useState(null);
+  const [profile, setProfile] = useState(null);
   const [topics, setTopics] = useState(BASE_TOPICS);
   const [streams, setStreams] = useState([]);
   const [theme, setTheme] = useState("light");
@@ -50,7 +51,9 @@ export default function useDeskPreferences(say) {
     api("/api/prefs").then((result) => {
       if (!alive) return;
       initialized.current = true;
-      setPrefs({ ...NO_PREFS, ...(result.ok ? result.data : {}), ...initialPatch.current });
+      const { profile: user, ...saved } = result.ok ? result.data : {};
+      setProfile(user || null);
+      setPrefs({ ...NO_PREFS, ...saved, ...initialPatch.current });
       initialPatch.current = {};
     });
     return () => { alive = false; };
@@ -102,5 +105,5 @@ export default function useDeskPreferences(say) {
     setTheme(next);
   };
 
-  return { prefs, topics, streams, theme, P, savePrefs, toggleIn, loadTopics, loadStreams, toggleTheme };
+  return { prefs, profile, topics, streams, theme, P, savePrefs, toggleIn, loadTopics, loadStreams, toggleTheme };
 }
