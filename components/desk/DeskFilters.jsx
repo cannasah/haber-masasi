@@ -1,16 +1,41 @@
 "use client";
 
+import { useCallback, useEffect, useRef } from "react";
 import Icon from "../Icon";
 import { CATEGORIES } from "@/lib/constants";
 import { shiftDate } from "@/lib/format";
 
 export default function DeskFilters({ P, savePrefs, setDlg, cat, setCat, onlySource, clearSource, all, xTotal, byCat, date, setDate, today, fromTime, setFromTime, toTime, setToTime, posted, setPosted, allN, allPosted, q, setQ, group, setGroup, countryList, country, setCountry, byCountry, topicOrder, byTopic, topicTotal, onlyAl, setOnlyAl, topic, setTopic, TOPIC_NAME, COUNTRY_NAME, toggleIn }) {
+  const filtersRef = useRef(null);
+  const closeFilters = useCallback(() => {
+    if (filtersRef.current) filtersRef.current.open = false;
+  }, []);
+  useEffect(() => {
+    // details is native: read its open state directly, including an immediate Escape.
+    const onPointer = (event) => {
+      const details = filtersRef.current;
+      if (details?.open && !details.contains(event.target)) closeFilters();
+    };
+    const onKey = (event) => {
+      if (event.key !== "Escape" || !filtersRef.current?.open) return;
+      event.preventDefault();
+      closeFilters();
+      filtersRef.current.querySelector("summary")?.focus();
+    };
+    document.addEventListener("pointerdown", onPointer);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onPointer);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [closeFilters]);
+  const activeFilterCount = Number(Boolean(fromTime || toTime)) + Number(Boolean(country)) + Number(Boolean(topic || onlyAl));
   return (
           <div className="chrome">
             <div className="controls">
-              <div className="tabs" role="tablist" aria-label="Haber kategorisi">
+              <div className="tabs" role="group" aria-label="Haber kategorisi">
                 {[{ id: "", label: "Tümü" }, ...CATEGORIES, { id: "x", label: "X" }].map((c) => (
-                  <button key={c.id} role="tab" aria-selected={cat === c.id} className={"tab" + (cat === c.id ? " on" : "")} onClick={() => { setCat(c.id); if (onlySource) clearSource(); }}>
+                  <button key={c.id} aria-pressed={cat === c.id} className={"tab" + (cat === c.id ? " on" : "")} onClick={() => { setCat(c.id); if (onlySource) clearSource(); }}>
                     {c.id === "x" && <Icon name="xlogo" size={13} />}
                     {c.label} <b>{c.id === "" ? all : c.id === "x" ? xTotal : byCat[c.id] || 0}</b>
                   </button>
@@ -25,16 +50,16 @@ export default function DeskFilters({ P, savePrefs, setDlg, cat, setCat, onlySou
                 <button className={"btn" + (!date ? " on" : "")} onClick={() => setDate(date ? "" : today)}>Tüm günler</button>
               </div>
 
-              <div className="seg" role="radiogroup" aria-label="Yayın durumu">
+              <div className="seg" role="group" aria-label="Yayın durumu">
                 {[["all", "Tümü", allN], ["no", "Bekleyen", allN - allPosted], ["yes", "Yayında", allPosted]].map(([v, l, n]) => (
-                  <button key={v} role="radio" aria-checked={posted === v} className={posted === v ? "on" : ""} onClick={() => setPosted(v)}>
+                  <button key={v} aria-pressed={posted === v} className={posted === v ? "on" : ""} onClick={() => setPosted(v)}>
                     {l} <b>{n}</b>
                   </button>
                 ))}
               </div>
 
-                          <details className="filter-disclosure">
-                            <summary><Icon name="sliders" size={16} /> Diğer filtreler</summary>
+                          <details className="filter-disclosure" ref={filtersRef}>
+                            <summary><Icon name="sliders" size={16} /> Diğer filtreler{activeFilterCount > 0 && <b className="filter-count" aria-label={activeFilterCount + " etkin filtre"}>{activeFilterCount}</b>}</summary>
                             <div className="filter-disclosure-body">
                               <div className="time-range" role="group" aria-label="Saat aralığı">
                                 <span className="chips-l">Saat aralığı</span>
@@ -81,7 +106,7 @@ export default function DeskFilters({ P, savePrefs, setDlg, cat, setCat, onlySou
                                 </span>
                               );
                             })}
-                            <button className="chip add" onClick={() => setDlg("topics")} title="Kendi konunu ekle">
+                            <button className="chip add" onClick={() => { closeFilters(); setDlg("topics"); }} title="Kendi konunu ekle">
                               <Icon name="plus" size={14} /> Konu ekle
                             </button>
                             <button className={"chip alert" + (onlyAl ? " on" : "")} aria-pressed={onlyAl} onClick={() => setOnlyAl(!onlyAl)}>
@@ -104,7 +129,7 @@ export default function DeskFilters({ P, savePrefs, setDlg, cat, setCat, onlySou
 
               <label className="search">
                 <Icon name="search" size={16} />
-                <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Haberlerde ara (tüm günler)" aria-label="Haberlerde ara" />
+                <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Haberlerde ara" aria-label="Haberlerde ara" />
               </label>
               <label className="switch">
                 <input type="checkbox" checked={group} onChange={(e) => setGroup(e.target.checked)} />

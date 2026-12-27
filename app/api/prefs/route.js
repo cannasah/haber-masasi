@@ -25,7 +25,7 @@ export const GET = wrap(async (req) => {
   prefs.sources = prefs.sources.filter((x) => ids.has(x));
   prefs.favSources = prefs.favSources.filter((x) => ids.has(x));
   prefs.liveSlots = (prefs.liveSlots || []).map((x) => (sids.has(x) ? x : null));
-  return json(prefs);
+  return json({ ...prefs, profile: { username: auth.user.username, displayName: auth.user.display_name } });
 });
 
 export const PUT = wrap(async (req) => {

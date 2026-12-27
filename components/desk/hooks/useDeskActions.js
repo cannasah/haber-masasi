@@ -3,17 +3,18 @@
 import { useMemo, useRef } from "react";
 
 async function post(url, body) {
-  const response = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body || {}),
-  });
-  let data = {};
   try {
-    data = await response.json();
-  } catch {}
-  if (response.status === 401) window.location.href = "/login";
-  return { ok: response.ok, data };
+    const response = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body || {}),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (response.status === 401) window.location.href = "/login";
+    return { ok: response.ok, data };
+  } catch {
+    return { ok: false, data: {} };
+  }
 }
 
 /** Haber kartlarının eylemlerini sabit referanslarla yönetir. */
@@ -23,8 +24,12 @@ export default function useDeskActions({
   resRef, setLb, say, prevDate,
 }) {
   const handlersRef = useRef({});
+  const marking = useRef(new Set());
   handlersRef.current = {
+    reload: () => load({ quiet: true, soft: true }),
     togglePosted: async (item) => {
+      if (marking.current.has(item.id)) return;
+      marking.current.add(item.id);
       const next = !item.posted_at;
       const timestamp = Math.floor(Date.now() / 1000);
       const patch = (value) => setRes((previous) => ({
@@ -34,12 +39,13 @@ export default function useDeskActions({
       patch(next ? timestamp : null);
       setJustId(next ? item.id : null);
       const result = await post("/api/items/posted", { ids: item.ids, posted: next });
+      marking.current.delete(item.id);
       if (!result.ok) {
         patch(item.posted_at);
         say("İşaret kaydedilemedi");
         return;
       }
-      setTimeout(() => load({ quiet: true, soft: true }), 900);
+      setTimeout(() => handlersRef.current.reload(), 900);
     },
     favSource: (item) => savePrefs({ favSources: toggleIn(P.favSources, item.source_id) }),
     viewSource: (item) => {
@@ -49,7 +55,6 @@ export default function useDeskActions({
       setCountry("");
       setTopic("");
       setOnlyAl(false);
-      window.scrollTo({ top: 0, behavior: "smooth" });
     },
     openImage: (item) => setLb(resRef.current.items.filter((entry) => entry.image).findIndex((entry) => entry.id === item.id)),
   };

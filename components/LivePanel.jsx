@@ -1,6 +1,7 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Icon from "./Icon";
+import useDismissible from "./desk/hooks/useDismissible";
 import { LIVE, clamp, embedSrc, isYt, openUrl, sendYt } from "@/lib/live";
 
 /** Tek yayın ekranı: video, ses ve güç düğmeleri video alanının DIŞINDADIR. */
@@ -39,13 +40,37 @@ function Tile({ i, s, streams, onPick, origin }) {
 
   return (
     <div className="tile">
+      <div className="tile-top">
       <select aria-label={`Ekran ${i + 1} yayını`} value={s ? s.id : ""} onChange={(e) => onPick(i, e.target.value)}>
         <option value="">— yayın seç —</option>
         {streams.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
       </select>
+      <div className="tile-ctl">
+        <div className="tile-audio" data-available={!!s && !off && !!yt}>
+        <button className={"ibtn-s" + (!muted && yt && !off ? " on" : "")} onClick={toggleMute} disabled={!s || off || !yt}
+          aria-pressed={!muted} aria-label={muted ? "Sesi aç" : "Sesi kapat"}
+          title={yt ? (muted ? "Sesi aç" : "Sesi kapat") : "Bu yayının sesi buradan yönetilemez"}>
+          <Icon name={muted ? "volume-x" : "volume-2"} size={15} />
+        </button>
+        <div className="tile-volume-pop" style={{ "--volume": (muted ? 0 : vol) + "%" }}>
+        <input className="vol" type="range" min="0" max="100" step="5" value={muted ? 0 : vol} disabled={!s || off || !yt}
+          onChange={(e) => changeVol(Number(e.target.value))} aria-label="Ses düzeyi" />
+        </div>
+        </div>
+        <button className="ibtn-s" onClick={() => { setOff(!off); setMuted(true); }} disabled={!s} aria-pressed={off}
+          aria-label={off ? "Yayını başlat" : "Yayını durdur"} title={off ? "Yayını başlat" : "Yayını durdur (veri ve işlemci tasarrufu)"}>
+          <Icon name={off ? "play" : "power"} size={15} />
+        </button>
+        {s ? (
+          <a className="ibtn-s" href={openUrl(s)} target="_blank" rel="noopener noreferrer" aria-label="Yayını yeni sekmede aç" title="Yeni sekmede aç">
+            <Icon name="external" size={14} />
+          </a>
+        ) : <span className="ibtn-s ghost" />}
+      </div>
+      </div>
       <div className="tile-view">
         {s && !off ? (
-          <iframe
+          origin && <iframe
             ref={frame}
             key={s.id + ":" + i}
             src={embedSrc(s, origin)}
@@ -63,24 +88,7 @@ function Tile({ i, s, streams, onPick, origin }) {
           </div>
         )}
       </div>
-      <div className="tile-ctl">
-        <button className={"ibtn-s" + (!muted && yt && !off ? " on" : "")} onClick={toggleMute} disabled={!s || off || !yt}
-          aria-pressed={!muted} aria-label={muted ? "Sesi aç" : "Sesi kapat"}
-          title={yt ? (muted ? "Sesi aç" : "Sesi kapat") : "Bu yayının sesi buradan yönetilemez"}>
-          <Icon name={muted ? "volume-x" : "volume-2"} size={18} />
-        </button>
-        <input className="vol" type="range" min="0" max="100" step="5" value={muted ? 0 : vol} disabled={!s || off || !yt}
-          onChange={(e) => changeVol(Number(e.target.value))} aria-label="Ses düzeyi" />
-        <button className="ibtn-s" onClick={() => setOff(!off)} disabled={!s} aria-pressed={off}
-          aria-label={off ? "Yayını başlat" : "Yayını durdur"} title={off ? "Yayını başlat" : "Yayını durdur (veri ve işlemci tasarrufu)"}>
-          <Icon name={off ? "play" : "power"} size={17} />
-        </button>
-        {s ? (
-          <a className="ibtn-s" href={openUrl(s)} target="_blank" rel="noopener noreferrer" aria-label="Yayını yeni sekmede aç" title="Yeni sekmede aç">
-            <Icon name="external" size={16} />
-          </a>
-        ) : <span className="ibtn-s ghost" />}
-      </div>
+
     </div>
   );
 }
@@ -88,8 +96,8 @@ function Tile({ i, s, streams, onPick, origin }) {
 function WidthControl({ value, min, max, onCommit }) {
   const [draft, setDraft] = useState(value);
   useEffect(() => setDraft(value), [value]);
-  const commit = () => {
-    const next = clamp(Math.round(Number(draft) || value), min, max);
+  const commit = (event) => {
+    const next = clamp(Math.round(Number(event.currentTarget.value) || value), min, max);
     setDraft(next);
     if (next !== value) onCommit(next);
   };
@@ -106,9 +114,12 @@ function WidthControl({ value, min, max, onCommit }) {
 }
 
 /** Haber akışının solundaki canlı yayın alanı: 1-12 ekran, 1-4 sütun, genişlik sürüklenerek ya da rakamla ayarlanır. */
-export default function LivePanel({ P, streams, savePrefs, onManage, effectiveWidth }) {
+export default function LivePanel({ P, streams, savePrefs, onManage, effectiveWidth, maxWidth = LIVE.maxW }) {
   const [origin, setOrigin] = useState("");
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const settingsRef = useRef(null);
+  const closeSettings = useCallback(() => setSettingsOpen(false), []);
+  useDismissible(settingsRef, settingsOpen, closeSettings);
   useEffect(() => setOrigin(window.location.origin), []);
   const count = clamp(P.liveCount || LIVE.defaultTiles, 1, LIVE.maxTiles);
   const cols = clamp(P.liveCols || LIVE.defaultCols, 1, 2);
@@ -131,43 +142,34 @@ export default function LivePanel({ P, streams, savePrefs, onManage, effectiveWi
     <section className="panel live" aria-label="Canlı yayın">
       <header className="live-toolbar">
         <div className="live-toolbar-row">
+          <h2 className="live-title">Canlı yayın</h2>
           <div className="live-indicator" aria-label="Canlı yayın aktif">
             <i aria-hidden="true" /><span>Canlı</span>
           </div>
-          <div className="live-settings-anchor">
+          <button className="live-count live-count-quick" type="button" onClick={changeCount}
+            aria-label={countDirection === "increase" ? "Yayın sayısını artır" : "Yayın sayısını azalt"}
+            title={countDirection === "increase" ? "Yayın sayısını artır" : "Yayın sayısını azalt"}>
+            <Icon name={countDirection === "increase" ? "chevron-down" : "chevron-up"} size={14} />
+            <output aria-live="polite">{count}</output>
+          </button>
+          <div className="live-columns live-columns-quick" role="group" aria-label="Yayın sütun sayısı">
+            {[1, 2].map((n) => (
+              <button key={n} type="button" className={cols === n ? "selected" : ""} aria-pressed={cols === n}
+                onClick={() => savePrefs({ liveCols: n })} title={n === 1 ? "Tek sütun" : "İki sütun"} aria-label={n === 1 ? "Tek sütun" : "İki sütun"}>
+                <Icon name={n === 1 ? "columns-one" : "columns-two"} size={15} />
+              </button>
+            ))}
+          </div>
+          <div className="live-settings-anchor" ref={settingsRef}>
             <button className={"live-settings-trigger" + (settingsOpen ? " on" : "")} type="button"
               onClick={() => setSettingsOpen((v) => !v)} aria-expanded={settingsOpen}
-              aria-label="Canlı yayın düzen ayarları" title="Ekran, sütun ve genişlik ayarları">
-              <Icon name="settings" size={18} />
+              aria-label="Canlı yayın düzen ayarları" title="Panel genişliği ve düzen ayarları">
+              <Icon name="settings" size={16} />
             </button>
             {settingsOpen && (
               <div className="live-settings-popover" role="group" aria-label="Canlı yayın ayarları">
-                <div className="live-setting-line">
-                  <span>Yayın sayısı</span>
-                  <button className="live-count" type="button" onClick={changeCount}
-                    aria-label={countDirection === "increase" ? "Yayın sayısını artır" : "Yayın sayısını azalt"}
-                    title={countDirection === "increase" ? "Yayın sayısını artır" : "Yayın sayısını azalt"}>
-                    <Icon name={countDirection === "increase" ? "chevron-down" : "chevron-up"} size={16} />
-                    <output aria-live="polite">{count}</output>
-                  </button>
-                </div>
-                <div className="live-setting-line">
-                  <span>Sütun sayısı</span>
-                  <div className="live-columns" role="group" aria-label="Yayın sütun sayısı">
-                    <button type="button" className={cols === 1 ? "selected" : ""} aria-pressed={cols === 1}
-                      onClick={() => savePrefs({ liveCols: 1 })} title="Tek sütun" aria-label="Tek sütun">
-                      <Icon name="columns-one" size={18} />
-                    </button>
-                    <button type="button" className={cols === 2 ? "selected" : ""} aria-pressed={cols === 2}
-                      onClick={() => savePrefs({ liveCols: 2 })} title="İki sütun" aria-label="İki sütun">
-                      <Icon name="columns-two" size={18} />
-                    </button>
-                  </div>
-                </div>
-                <div className="live-setting-width">
-                  <WidthControl value={clamp(P.liveWidth || effectiveWidth || 700, LIVE.minW, LIVE.maxW)}
-                    min={LIVE.minW} max={LIVE.maxW} onCommit={(n) => savePrefs({ liveWidth: n })} />
-                </div>
+                <WidthControl value={clamp(effectiveWidth || P.liveWidth || 700, LIVE.minW, maxWidth)}
+                  min={LIVE.minW} max={maxWidth} onCommit={(n) => savePrefs({ liveWidth: n })} />
               </div>
             )}
           </div>
@@ -179,14 +181,14 @@ export default function LivePanel({ P, streams, savePrefs, onManage, effectiveWi
         </div>
       </header>
       {streams.length === 0 && (
-        <p className="muted small">Henüz yayın yok. «Yayınlar» düğmesinden bir YouTube canlı yayın linki ya da kanal adresi ekle.</p>
+        <p className="muted small">Henüz yayın yok. «Yayın ekle» düğmesinden bir YouTube canlı yayın linki ya da kanal adresi ekle.</p>
       )}
       <div className="tiles" style={{ "--cols": cols }}>
         {Array.from({ length: count }).map((_, i) => (
           <Tile key={i} i={i} s={byId.get(slots[i])} streams={streams} onPick={pick} origin={origin} />
         ))}
       </div>
-      <p className="muted small">Genişliği kaydırıcıdan veya panelin sağ kenarındaki tutamaçtan ayarlayabilirsin. Yayınlar sessiz başlar; ses düğmesi videonun altındadır.</p>
+
 
     </section>
   );

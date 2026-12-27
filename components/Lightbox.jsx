@@ -5,34 +5,50 @@ import { fmtDay, fmtTime } from "@/lib/format";
 
 export default function Lightbox({ items, index, onIndex, onClose }) {
   const closeRef = useRef(null);
+  const boxRef = useRef(null);
+  const controls = useRef(null);
+  controls.current = { index, length: items.length, onIndex, onClose };
   const [failed, setFailed] = useState(false);
   const it = items[index];
 
   useEffect(() => {
     setFailed(false);
-  }, [index]);
+  }, [index, it?.image]);
 
   useEffect(() => {
     const prev = document.activeElement;
+    const overflow = document.body.style.overflow;
     closeRef.current?.focus();
     const onKey = (e) => {
-      if (e.key === "Escape") onClose();
-      else if (e.key === "ArrowLeft") onIndex((index - 1 + items.length) % items.length);
-      else if (e.key === "ArrowRight") onIndex((index + 1) % items.length);
+      const { index, length, onIndex, onClose } = controls.current;
+      if (e.key === "Escape") { e.preventDefault(); onClose(); }
+      else if (e.key === "ArrowLeft" && length) { e.preventDefault(); onIndex((index - 1 + length) % length); }
+      else if (e.key === "ArrowRight" && length) { e.preventDefault(); onIndex((index + 1) % length); }
+      else if (e.key === "Tab") {
+        const focusable = Array.from(boxRef.current?.querySelectorAll("button:not(:disabled), a[href]") || []);
+        if (!focusable.length) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (e.shiftKey && (document.activeElement === first || !boxRef.current.contains(document.activeElement))) {
+          e.preventDefault(); last.focus();
+        } else if (!e.shiftKey && (document.activeElement === last || !boxRef.current.contains(document.activeElement))) {
+          e.preventDefault(); first.focus();
+        }
+      }
     };
     window.addEventListener("keydown", onKey);
     document.body.style.overflow = "hidden";
     return () => {
       window.removeEventListener("keydown", onKey);
-      document.body.style.overflow = "";
-      prev?.focus?.();
+      document.body.style.overflow = overflow;
+      if (prev?.isConnected) prev.focus?.();
     };
-  }, [index, items.length, onClose, onIndex]);
+  }, []);
 
   if (!it) return null;
   return (
     <div className="lb" role="dialog" aria-modal="true" aria-label="Haber fotoğrafı" onClick={onClose}>
-      <div className="lb-box" onClick={(e) => e.stopPropagation()}>
+      <div className="lb-box" ref={boxRef} onClick={(e) => e.stopPropagation()}>
         <div className="lb-stage">
           {failed ? (
             <div className="lb-fail">
